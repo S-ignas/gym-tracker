@@ -17,6 +17,7 @@ async function unpack(txt) {
   txt = String(txt || '').trim(); const m = txt.match(/GYM1\.([A-Za-z0-9+/=\s]+)/);
   const o = JSON.parse(m ? new TextDecoder().decode(await pipe(un64(m[1].replace(/\s+/g, '')), new DecompressionStream('gzip'))) : txt);
   if (!o || typeof o !== 'object') throw new Error('bad');
+  if (Array.isArray(o.strava)) return o;   // tik bėgimai ir važiavimai, pridedami prie esamų
   if (o.days && Array.isArray(o.gym) && !o.cfg) { const d = legacyDocs(o), r = { cfg: d.cfg, gym: {}, cardio: {}, weight: {}, meas: {} }; Object.entries(d).forEach(([id, x]) => { if (id.startsWith('g-')) Object.assign(r.gym, x.r); else if (id.startsWith('c-')) Object.assign(r.cardio, x.r); else if (id === 'body') { Object.assign(r.weight, x.w); Object.assign(r.meas, x.m); } }); return r; }
   KINDS.forEach(k => { if (Array.isArray(o[k])) o[k] = Object.fromEntries(o[k].map(r => [KIND[k].key(r), r])); });
   if (!o.cfg || !Array.isArray(o.cfg.days) || !o.gym) throw new Error('bad');
@@ -38,6 +39,10 @@ const sums = m => `${cnt(m.gym.length, 'salės įrašas', 'salės įrašai', 'sa
 async function takeData(txt) {
   const el = document.getElementById('own-s'), say = t => { if (el) el.textContent = t; };
   let o; try { o = await unpack(txt); } catch (e) { say(String(txt || '').trim() ? 'Čia ne programėlės duomenys. Senojoje programėlėje spausk „Kopijuoti duomenis“ ir bandyk dar kartą.' : 'Iškarpinė tuščia. Pirma nukopijuok duomenis senojoje programėlėje.'); return false; }
+  if (o.strava) {
+    if (!hasData()) { say('Čia tik bėgimai ir važiavimai. Pirma perkelk visą istoriją iš senosios programėlės.'); return false; }
+    const n = importStrava(o.strava.filter(c => c && c.t > 0 && SP[c.sport] && c.dist > 0 && c.sec > 0)); if (dlg().open) dlg().close(); if (n) go('cardio'); toast(n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Čia viskas jau yra, nieko naujo.'); return true;
+  }
   const fresh = !hasData(), r = mergeIn(o), m = model(); if (!r.ch) { toast('Čia viskas jau yra, nieko naujo.'); return true; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (dlg().open) dlg().close(); changed(); go('home'); toast(fresh ? `Perkelta: ${sums(m)}.` : `Pridėta naujų įrašų: ${r.n}.`);

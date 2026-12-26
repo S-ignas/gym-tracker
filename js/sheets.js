@@ -101,7 +101,7 @@ function sheetGoals() {
     <div class="cta">${btn('goalsSave', 'Išsaugoti', { c: 'pri', x: 'type="button"' })}</div>`, { n: 'goals' });
 }
 function sheetImport() {
-  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Kompiuteryje atsidaryk <b>strava.com</b>, eik į <b>Settings → My Account</b> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request Your Archive</b>. Nieko netrink, tai tik kopija. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųstą <b>.zip</b> arba jame esantį <b>activities.csv</b> pasirink čia.</li></ol>
+  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Jei telefone trūksta vietos, užtenka jame esančio <b>activities.csv</b>.</li></ol>
     <label class="filebtn"><input type="file" id="imp" accept=".zip,.csv,text/csv,application/zip"><span>${ic('file')}Pasirinkti failą</span></label><p class="live" id="imp-s">Pridėsiu tik tuos bėgimus ir važiavimus, kurių dar nėra.</p>`, { n: 'imp' });
 }
 function sheetSettings() {
@@ -143,13 +143,23 @@ function parseCSV(t) {
   for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ',') { r.push(f); f = ''; } else if (c === '\n') { r.push(f.replace(/\r$/, '')); rows.push(r); r = []; f = ''; } else f += c; }
   if (f || r.length) { r.push(f); rows.push(r); } return rows;
 }
+// Strava datą rašo keliais būdais, o Safari ne visus supranta, todėl skaitom patys (laikas faile yra UTC)
+function stravaDate(v) {
+  const s = String(v || '').replace(/[\u202f\u00a0\s]+/g, ' ').trim(), M = 'janfebmaraprmayjunjulaugsepoctnovdec', T = '(\\d{1,2}):(\\d\\d)(?::(\\d\\d))? ?([ap]\\.?m\\.?)?', mon = x => M.indexOf(x.slice(0, 3).toLowerCase()) / 3;
+  let m, y, mo, d, h, i, c, ap;
+  if ((m = s.match(new RegExp('^([a-z]{3,9})\\.? (\\d{1,2}),? (\\d{4}),? ' + T, 'i')))) [, mo, d, y, h, i, c, ap] = m, mo = mon(mo);
+  else if ((m = s.match(new RegExp('^(\\d{1,2}) ([a-z]{3,9})\\.?,? (\\d{4}),? ' + T, 'i')))) [, d, mo, y, h, i, c, ap] = m, mo = mon(mo);
+  else if ((m = s.match(new RegExp('^(\\d{4})-(\\d\\d)-(\\d\\d)[t ]' + T, 'i')))) [, y, mo, d, h, i, c, ap] = m, mo = mo - 1;
+  if (!m || !(mo >= 0) || mo % 1) return Date.parse(s + ' UTC');
+  h = +h; if (ap) h = h % 12 + (/^p/i.test(ap) ? 12 : 0); return Date.UTC(+y, mo, +d, h, +i, +(c || 0));
+}
 function stravaRecords(text) {
   const R = parseCSV(text.replace(/^\uFEFF/, '')), H = R[0].map(h => h.trim()), I = n => H.indexOf(n), J = n => H.lastIndexOf(n);
   const cD = I('Activity Date'), cT = I('Activity Type'); if (cD < 0 || cT < 0 || I('Distance') < 0) throw new Error('cols');
   const N = (r, i) => i < 0 ? NaN : parseFloat(String(r[i] || '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.')), out = [];
   R.slice(1).forEach(r => {
     if (r.length < 5) return; const ty = r[cT], sport = /run/i.test(ty) ? 'run' : /ride|cycl/i.test(ty) && !/velomobile/i.test(ty) ? 'ride' : null; if (!sport) return;
-    const t = Date.parse(r[cD] + ' UTC'), a = N(r, I('Distance')), b = N(r, J('Distance')); let km = J('Distance') !== I('Distance') && b > 0 ? b / 1000 : a; if (!(km > 0) && a > 0) km = a;
+    const t = stravaDate(r[cD]), a = N(r, I('Distance')), b = N(r, J('Distance')); let km = J('Distance') !== I('Distance') && b > 0 ? b / 1000 : a; if (!(km > 0) && a > 0) km = a;
     const sec = N(r, I('Moving Time')) || N(r, I('Elapsed Time')); if (!(t > 0) || !(km > .3) || !(sec > 0)) return;
     const o = { t, sport, dist: Math.round(km * 100) / 100, sec: Math.round(sec), strava: true, name: (r[I('Activity Name')] || '').slice(0, 80) };
     const set = (k, v, d = 0) => { if (v > 0) o[k] = +v.toFixed(d); };

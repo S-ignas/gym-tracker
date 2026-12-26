@@ -238,7 +238,7 @@ document.addEventListener('change', async ev => {
   if (i.dataset.dayname) { const d = S.cfg.days.find(x => x.id === i.dataset.dayname); if (d && i.value.trim()) { d.name = i.value.trim(); putCfg(); render(); } }
   if (i.id === 'imp' && i.files[0]) {
     const st = document.getElementById('imp-s'); st.textContent = 'Skaitau failą…';
-    try { const n = importStrava(stravaRecords(await readActivities(i.files[0]))); st.textContent = n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Naujų treniruočių faile nėra, viskas jau įkelta.'; render(); }
+    try { const L = stravaRecords(await readActivities(i.files[0])); if (!L.length) { st.textContent = 'Faile neradau nė vieno bėgimo ar važiavimo. Atsiųsk šį failą Claude, sutvarkys.'; i.value = ''; return; } const n = importStrava(L), z = Math.max(...L.map(o => o.t)); st.textContent = `Faile ${cnt(L.filter(o => o.sport === 'run').length, 'bėgimas', 'bėgimai', 'bėgimų')} ir ${cnt(L.filter(o => o.sport === 'ride').length, 'važiavimas', 'važiavimai', 'važiavimų')}, paskutinis ${fd(z).replace(/\.$/, '')}. ${n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Naujų nėra, viskas jau įkelta.'}`; render(); }
     catch (e) { st.textContent = e.message === 'nocsv' ? 'Šiame .zip nėra activities.csv. Ar tai Strava archyvas?' : 'Failo perskaityti nepavyko. Reikia Strava archyvo .zip arba activities.csv.'; }
     i.value = '';
   }
