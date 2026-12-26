@@ -177,3 +177,4 @@ body.first #nav{display:none}div.first{display:grid;justify-items:center;text-al
 .first .steps{margin-top:0}.first .alt{display:grid;justify-items:center;margin-top:2px}.live:empty{display:none}
 .fileb{position:relative;overflow:hidden}.fileb input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.fileb:focus-within{outline:2px solid #fff;outline-offset:2px}
 .cta a.btn{text-decoration:none;color:#fff}.steps a{color:#fff;font-weight:600}.cfm{display:flex;gap:14px;align-items:center;font-size:19px;line-height:1.35;padding:10px 0 4px}.sync.badkey{color:var(--body)}
+[data-n=phone] .cta,[data-n=mods] .cta{grid-template-columns:1fr!important}
