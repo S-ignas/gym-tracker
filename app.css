@@ -193,3 +193,5 @@ body.first #nav{display:none}div.first{display:grid;justify-items:center;text-al
 /* kardio */
 .sp2 button{display:inline-flex;align-items:center;gap:8px;padding:0 18px 0 13px}.sp2 .ic{width:21px;height:21px}
 @media (min-width:1000px){#view>.rowb+.rng{margin-left:14px}.hl li{grid-template-columns:64px 1fr auto}}
+/* dienos salėje: pliusas visada matomas dešinėje, kad ir kiek dienų būtų */
+.chips.days{margin-right:0;padding-right:0;border-radius:0 22px 22px 0}.chips .dadd{position:sticky;right:0;z-index:1;display:grid;place-items:center;width:44px;padding:0;color:#fff;background:rgba(40,49,76,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),-5px 0 9px -3px rgba(8,12,26,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.chips .dadd .ic{width:21px;height:21px}.chips .dadd:active{transform:scale(.95)}

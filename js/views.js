@@ -96,9 +96,9 @@ function viewGym() {
   ui.day = day.id;
   const done = day.ex.filter(e => logOn(e.id, t)).length;
   let h = head(ui.edit ? 'Tavo programa.' : `${esc(day.name)}.`, ui.edit ? esc(day.name) : done ? `${done} iš ${day.ex.length} pratimų.` : cnt(day.ex.length, 'pratimas', 'pratimai', 'pratimų') + '.', 'Salė', `<button class="datebtn gl${sameDay(t, Date.now()) ? '' : ' on'}" data-a="pickDate">${ic('cal')}<span>${sameDay(t, Date.now()) ? 'Šiandien' : fdS(t)}</span></button><button class="ib gl" data-a="editDay" aria-label="${ui.edit ? 'Baigti redaguoti' : 'Redaguoti programą'}">${ic(ui.edit ? 'check' : 'edit')}</button>`) + `
-    <div class="chips" role="group" aria-label="Treniruotės diena">${ds.map(d => `<button data-a="day_" data-d="${d.id}" aria-pressed="${d.id === day.id}">${esc(d.name)}</button>`).join('')}</div>`;
+    <div class="chips days" role="group" aria-label="Treniruotės diena">${ds.map(d => `<button data-a="day_" data-d="${d.id}" aria-pressed="${d.id === day.id}">${esc(d.name)}</button>`).join('')}<button class="dadd" data-a="dayNew" aria-label="Pridėti dieną">${ic('plus')}</button></div>`;
   if (ui.edit) return h + editDayView(day);
-  if (!day.ex.length) return h + empty('Šioje dienoje dar nėra pratimų.', btn('exNew', 'Pridėti pratimą', { c: 'pri', i: 'plus' }));
+  if (!day.ex.length) return h + empty(`„${esc(day.name)}“ dar tuščia. Pridėk pirmą pratimą.`, btn('exNew', 'Pridėti pratimą', { c: 'pri', i: 'plus' }));
   if (ui.open === undefined || (ui.open && !day.ex.some(e => e.id === ui.open))) ui.open = (day.ex.find(e => !logOn(e.id, t)) || {}).id || null;
   h += `<div class="gymgrid"><div class="card gc"><div class="pbar" role="img" aria-label="${done} iš ${day.ex.length} pratimų"><i style="width:${done / day.ex.length * 100}%"></i></div><ol class="exl">${day.ex.map(e => exItem(e, t)).join('')}</ol><button class="exadd" data-a="exNew"><span class="st">${ic('plus')}</span><span>Pridėti pratimą</span></button></div>`;
   const oe = ui.open && exOf(ui.open);
