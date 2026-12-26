@@ -1,0 +1,30 @@
+{
+"v": "07e01bc70b45",
+"f": {
+"app.css": "e7acc3b9deaf041a",
+"bg/dawn-p.webp": "779534af03d882aa",
+"bg/dawn-w.webp": "64f01e2fe0717f8f",
+"bg/dusk-p.webp": "e06302cd23912057",
+"bg/dusk-w.webp": "70daa1630086f006",
+"bg/night-p.webp": "9257aad962bfc5c6",
+"bg/night-w.webp": "8e3316d93ed23837",
+"fonts/hanken-grotesk-latin-ext-wght-normal.woff2": "19b66dd5a7d0e60a",
+"fonts/hanken-grotesk-latin-wght-normal.woff2": "e13f6c7aff2454d7",
+"icons/apple-touch-icon.png": "fa73671c9b9fd59b",
+"icons/icon-192.png": "e1a8aec1ef6355cc",
+"icons/icon-512.png": "f54cacb207002d3a",
+"icons/maskable-512.png": "8103388b78c23935",
+"index.html": "ca6f920587c824c8",
+"js/charts.js": "492f375e6e15f8ad",
+"js/coach.js": "6c19196baa3b2ab7",
+"js/look.js": "b3254fadd17d8f05",
+"js/main.js": "8aa464afef1657da",
+"js/model.js": "7d895d57fd8ecdfe",
+"js/own.js": "f43271433c632b2c",
+"js/sheets.js": "3de528ac55f80d38",
+"js/store.js": "b2c0f9c277cb909b",
+"js/views.js": "94031b4c6e3af290",
+"manifest.webmanifest": "c950870f23610a6b",
+"own.css": "441e02e7101238ac"
+}
+}
