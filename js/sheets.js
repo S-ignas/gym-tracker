@@ -19,9 +19,11 @@ const stamp = iso => iso === isoD(Date.now()) ? Date.now() : fromISO(iso);
 const free = (kind, r) => { while (S[kind][KIND[kind].key(r)] && !S[kind][KIND[kind].key(r)].x) r.t++; return r; };
 
 function sheetAdd() {
-  const o = (a, i, t, d) => `<button type="button" class="opt ${d || a}" data-a="${a}" ${d ? `data-d="${d}"` : ''}>${ic(i)}<span>${t}</span></button>`;
-  openSheet('Įrašyti', `<div class="opts">${o('cardio', 'run', 'Bėgimas', 'run')}${o('cardio', 'ride', 'Dviratis', 'ride')}${o('goGym', 'gym', 'Salė')}${o('weight', 'scale', 'Svoris')}${o('meas', 'tape', 'Apimtys')}${o('importOpen', 'file', 'Strava failas')}</div>
-    <label class="fl">Arba parašyk savais žodžiais<span class="ask1"><input class="in" id="say" placeholder="nubėgau 8 km per 44 min" autocomplete="off" enterkeyhint="send"><button type="button" class="ib go" data-a="say" aria-label="${OWN ? 'Įrašyti' : 'Siųsti Claude'}">${ic('send')}</button></span><span class="hint">${OWN ? 'Tinka ir „svoris 78,4“ arba „bench press 80x8, 80x7“.' : 'Claude supras ir paruoš įrašą, tau liks patvirtinti.'}</span></label>`);
+  const o = (a, i, t, sub, d) => `<button type="button" class="opt ${d || a}" data-a="${a}" ${d ? `data-d="${d}"` : ''}>${ic(i)}<span>${t}${sub ? `<em>${sub}</em>` : ''}</span></button>`, n = nextDay();
+  openSheet('Įrašyti', `<h3>Salė</h3><div class="opts">${o('goGym', 'gym', n && n.today ? 'Tęsti' : 'Treniruotė', n ? esc(n.d.name) : '')}${o('exNew', 'plus', 'Naujas pratimas')}</div>
+    <h3>Bėgimas ir dviratis</h3><div class="opts">${o('cardio', 'run', 'Bėgimas', '', 'run')}${o('cardio', 'ride', 'Dviratis', '', 'ride')}</div>
+    <h3>Kūnas</h3><div class="opts">${o('weight', 'scale', 'Svoris')}${o('meas', 'tape', 'Apimtys')}</div>
+    <label class="fl">Arba parašyk savais žodžiais<span class="ask1"><input class="in" id="say" placeholder="nubėgau 8 km per 44 min" autocomplete="off" enterkeyhint="send"><button type="button" class="ib go" data-a="say" aria-label="${OWN ? 'Įrašyti' : 'Siųsti Claude'}">${ic('send')}</button></span><span class="hint">${OWN ? 'Tinka ir „svoris 78,4“ arba „bench press 80x8, 80x7“.' : 'Claude supras ir paruoš įrašą, tau liks patvirtinti.'}</span></label>`, { n: 'add' });
 }
 function sheetCardio(sport, r) {
   const s = SP[sport], run = sport === 'run', last = model()[sport].slice(-1)[0], sec = r ? r.sec : 0;
@@ -76,13 +78,20 @@ function sheetLog(key, back) {
 }
 const readSets = () => { const o = []; dlg().querySelectorAll('[data-set]').forEach(i => { const k = +i.dataset.set, f = +i.dataset.f; (o[k] = o[k] || [])[f] = f === 2 ? i.value.trim() : num(i.value); }); return o; };
 function sheetEx(id) {
-  const e = id ? exOf(id) : { name: '', min: 6, max: 12, sets: 2, inc: 2.5 }, d = id && S.cfg.days.find(x => x.ex.some(y => y.id === id));
-  openSheet(id ? 'Keisti pratimą' : 'Naujas pratimas', `${field('e-name', 'Pavadinimas', { v: e.name, max: 40, ph: 'pvz. Romanian deadlift' })}
-    <div class="quad">${field('e-min', 'Kartai nuo', { mode: 'numeric', v: e.min })}${field('e-max', 'iki', { mode: 'numeric', v: e.max })}${field('e-sets', 'Setai', { mode: 'numeric', v: e.sets })}${field('e-inc', 'Žingsnis, kg', { mode: 'decimal', v: lt(e.inc || 2.5) })}</div>
-    <label class="fl">Diena<select class="in" id="e-day">${S.cfg.days.map(x => `<option value="${x.id}" ${(d ? d.id : ui.day) === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+  const e = id ? exOf(id) : { name: '', min: 6, max: 12, sets: 2, inc: 2.5 }, d = id && S.cfg.days.find(x => x.ex.some(y => y.id === id)), to = d || S.cfg.days.find(x => x.id === ui.day) || (nextDay() || { d: S.cfg.days[0] }).d;
+  const more = `<div class="quad">${field('e-min', 'Kartai nuo', { mode: 'numeric', v: e.min })}${field('e-max', 'iki', { mode: 'numeric', v: e.max })}${field('e-sets', 'Setai', { mode: 'numeric', v: e.sets })}${field('e-inc', 'Žingsnis, kg', { mode: 'decimal', v: lt(e.inc || 2.5) })}</div>
     ${field('e-stack', 'Treniruoklio svoriai, kg', { v: (e.stack || []).map(x => lt(x)).join('; '), ph: '5; 10; 15; 20; 25; 30; 37,5', hint: 'Tuščia: svoris keliamas nurodytu žingsniu.' })}
-    <label class="ck"><input type="checkbox" id="e-bw" ${e.bw ? 'checked' : ''}><span>Su kūno svoriu (prisitraukimai, dips). Įvedi tik pridėtą svorį.</span></label>
-    <div class="cta">${btn('exSave', id ? 'Išsaugoti' : 'Pridėti', { c: 'pri', d: id || '', x: 'type="button"' })}${id ? btn('exDel', 'Išimti', { c: 'gh', d: id, x: 'type="button"' }) : ''}</div>`, { n: 'ex', focus: id ? '' : '#e-name' });
+    <label class="ck"><input type="checkbox" id="e-bw" ${e.bw ? 'checked' : ''}><span>Su kūno svoriu (prisitraukimai, dips). Įvedi tik pridėtą svorį.</span></label>`;
+  openSheet(id ? 'Keisti pratimą' : 'Naujas salės pratimas', `${field('e-name', 'Pavadinimas', { v: e.name, max: 40, ph: 'pvz. Romanian deadlift' })}
+    <div class="fl">Diena<div class="pick wrap" id="e-day" data-v="${to.id}">${S.cfg.days.map(x => `<button type="button" data-a="exDay" data-d="${x.id}" aria-pressed="${x.id === to.id}">${esc(x.name)}</button>`).join('')}</div></div>
+    ${id ? more : `<div id="e-sug">${sugHtml('', to)}</div><details class="dm" id="e-more"><summary>Setai, kartai ir svoris</summary>${more}</details>`}
+    <div class="cta">${btn('exSave', id ? 'Išsaugoti' : `Pridėti į ${esc(to.name)}`, { c: 'pri', d: id || '', x: 'type="button" id="e-go"' })}${id ? btn('exDel', 'Išimti', { c: 'gh', d: id, x: 'type="button"' }) : ''}</div>`, { n: 'ex', focus: id || matchMedia('(pointer:coarse)').matches ? '' : '#e-name' });
+}
+// pratimai, kuriuos jau darei, bet šioje dienoje jų nėra: pridedami vienu paspaudimu su visa istorija
+function sugHtml(q, day) {
+  const k = norm(q), G = [...model().groups.values()].filter(g => !day.ex.some(e => norm(e.name) === g.id) && (!k || g.id.includes(k))), at = g => g.logs.length ? g.logs[g.logs.length - 1].t : 0;
+  const L = G.sort((a, b) => at(b) - at(a)).slice(0, k ? 5 : 4); if (!L.length) return '';
+  return `<h3>${k ? 'Tokius jau darei' : 'Jau darei kitomis dienomis'}</h3><ul class="sug">${L.map(g => { const l = g.logs[g.logs.length - 1], b = l && bestSet(l, g.ex); return `<li><button type="button" data-a="exPick" data-d="${esc(g.id)}"><span><b>${esc(g.name)}</b><em>${l ? `${setTxt(b[0], b[1], g.ex)}, ${ago(l.t)}` : 'dar be įrašų'}</em></span>${ic('plus')}</button></li>`; }).join('')}</ul>`;
 }
 function sheetGoals() {
   const g = S.cfg.goals, ev = S.cfg.every, w = [...Array(4)].map((_, i) => weekStats(addDays(week0(Date.now()), -7 * (i + 1)))), a = k => w.reduce((q, x) => q + (k === 'gym' ? x.gym : x[k].km), 0) / 4;

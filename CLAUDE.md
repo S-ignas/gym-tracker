@@ -17,13 +17,19 @@ Skirta Claude, kai savininkas paprašo ką nors pakeisti. Su juo kalbėk lietuvi
 ## Failai
 - `index.html` karkasas, `own.css` šriftai, `app.css` visa išvaizda (spalvos ir matmenys viršuje `:root`).
 - `js/store.js` duomenys. `js/model.js` skaičiavimai: tikslai, rekordai, tendencijos, priminimai.
-- `js/charts.js` grafikai (vienas matas viename grafike). `js/views.js` ekranai, `HOME` blokai, kortelė per `card()`.
+- `js/charts.js` grafikai (vienas matas viename grafike). `js/views.js` ekranai: Šiandien (`HOME` blokai, kortelė per `card()`), Salė, Kardio (`viewCardio`: bėgimas ir dviratis), Progresas (apžvalga, jėga, kūnas). Salės ir kardio nemaišyk: savininkas nori, kad jie būtų atskirai.
 - `js/sheets.js` iškylantys langai. `js/look.js` pirmo ekrano dalys ir užduotis Claude. `js/coach.js` pokalbis (veikia tik Claude lange).
 - `js/own.js` viskas, ko reikia savu adresu: diegimo ir perkėlimo ekranas, telefonas ir kompiuteris kartu, klausimo siuntimas į Claude, įrašas savais žodžiais, atsinaujinimas.
 - `js/main.js` veiksmai (`A`, mygtukas su `data-a="vardas"` kviečia `A.vardas`), fonas, paleidimas.
 - `sw.js` laiko programėlę telefone ir atnaujina. `bg/` fonai, `icons/` ikonos ir paleidimo vaizdai.
 
-Tas pats kodas veikia dviejose vietose: `OWN` yra `true`, kai `<html data-own>` (šis projektas), ir `false` Claude lange (senasis artefaktas).
+`OWN` yra `true`, kai `<html data-own>` (šis projektas). Šakos su `OWN === false` liko iš senojo artefakto Claude lange, kuris nebeatnaujinamas ir skirtas tik duomenims perkelti.
+
+## Ko savininkas prašė
+- Pratimas paspaudus padidėja, kitas tuo metu susiglaudžia. Jam tai patinka, nekeisk.
+- „Istorija“ išsiskleidžia pačiame pratime mažomis eilutėmis (`histRows`, `ui.hist`), niekur neišeinant.
+- „+“ prideda tai, kas yra tame ekrane: salėje pratimą, kardio skiltyje bėgimą ar važiavimą, kitur klausia (`plusWhat`).
+- Logotipas paprastas: balta štanga oranžiniame fone. Pakeitus logotipą, telefone jis atsinaujina tik iš naujo įdėjus ikoną, o ištrynus ikoną dingsta ir joje laikomi duomenys, todėl apie tai visada įspėk.
 
 ## Duomenys
 Naršyklės `localStorage` `gt2`: `cfg` (programa, tikslai, mods), `gym`, `cardio`, `weight`, `meas`, `chat`. Kiekvienas įrašas turi `u` (naujesnis laimi) ir `x:1`, jei ištrintas. Jei savininkas įjungė „Telefonas ir kompiuteris“, užšifruota kopija laikoma slaptame gist jo GitHub paskyroje.

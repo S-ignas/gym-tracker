@@ -45,7 +45,7 @@ async function takeData(txt) {
 }
 
 /* ---------- pirmas atidarymas ---------- */
-const APP_ICON = 'icons/icon-192.png';
+const APP_ICON = 'icons/logo-192.png';
 const iosSteps = `<ol class="steps"><li>Apačioje spausk <b>Share</b> (kvadratas su rodykle į viršų). Jei jo nematai, pirma spausk <b>tris taškus</b>.</li><li>Paslink žemyn ir rinkis <b>Add to Home Screen</b>.</li><li>Viršuje spausk <b>Add</b>. Ikona atsiras šalia kitų programėlių.</li></ol>`;
 function viewStart() {
   document.body.classList.add('first');
@@ -123,7 +123,7 @@ const claudeUrl = t => 'https://claude.ai/new?q=' + encodeURIComponent(t);
 const openOut = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 function askOut(q) { q = q.trim(); if (!q) { toast('Parašyk klausimą.'); return; } const c = fromWords(q); if (c) { confirmCard(c); return; } ui.cd = ''; if (ui.tab === 'chat') render(); openOut(claudeUrl(askText(q))); }
 function viewAsk() {
-  return head('Klausk apie savo treniruotes.', '', 'Claude') + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
+  return head('Klausk apie savo treniruotes.', '', 'Claude', `<button class="ib gl" data-a="tab" data-d="home" aria-label="Uždaryti">${ic('x')}</button>`) + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
     <div class="compose"><div class="cbox"><textarea id="q" rows="1" placeholder="Klausk apie treniruotes" enterkeyhint="send" aria-label="Klausimas">${esc(ui.cd || '')}</textarea><button class="ib go" data-a="send" aria-label="Klausti Claude">${ic('send')}</button></div></div>`;
 }
 
@@ -168,7 +168,9 @@ function sheetSync() {
 function sheetJoin() { openSheet('Prijungti šį įrenginį', `<p class="mut">Kitame įrenginyje: Nustatymai, „Telefonas ir kompiuteris“, „Kopijuoti prijungimo kodą“.</p><label class="fl">Prijungimo kodas<textarea class="in ta" id="own-k" rows="3" autocapitalize="off" spellcheck="false" placeholder="GYMS1…"></textarea></label><div class="cta">${btn('syncOn', 'Prijungti', { c: 'pri', x: 'type="button"' })}</div><p class="live" id="own-s" role="status"></p>`, { n: 'phone' }); }
 function sheetData() {
   openSheet('Duomenys', `<ul class="setl"><li>${ic('file')}<div><b>Atsarginė kopija</b><span>Visi įrašai viename faile</span></div><span class="two">${btn('expJson', 'JSON', { c: 'sm', x: 'type="button"' })}${btn('expCsv', 'CSV', { c: 'sm', x: 'type="button"' })}</span></li>
-    <li>${ic('up')}<div><b>Iš senosios programėlės</b><span>Pridės tik tai, ko čia dar nėra</span></div>${btn('ownPaste', 'Įklijuoti', { c: 'sm', x: 'type="button"' })}</li><li>${ic('file')}<div><b>Iš failo</b><span>JSON kopija</span></div><label class="btn sm fileb"><input type="file" id="own-f" accept=".json,.txt,application/json,text/plain">Įkelti</label></li></ul><p class="live" id="own-s" role="status"></p>`, { n: 'data', back: () => sheetSettings() });
+    <li>${ic('phone')}<div><b>Kopijuoti viską</b><span>Perkelti į kitą įrenginį ar naują ikoną</span></div>${btn('moveCopy', 'Kopijuoti', { c: 'sm', x: 'type="button" disabled id="mv-c"' })}</li>
+    <li>${ic('up')}<div><b>Įklijuoti</b><span>Pridės tik tai, ko čia dar nėra</span></div>${btn('ownPaste', 'Įklijuoti', { c: 'sm', x: 'type="button"' })}</li><li>${ic('file')}<div><b>Iš failo</b><span>JSON kopija</span></div><label class="btn sm fileb"><input type="file" id="own-f" accept=".json,.txt,application/json,text/plain">Įkelti</label></li></ul><p class="live" id="own-s" role="status"></p>`, { n: 'data', back: () => sheetSettings() });
+  packAll().then(t => { pack_ = t; const b = document.getElementById('mv-c'); if (b) b.disabled = false; }).catch(() => {});
 }
 function sheetPaste() { openSheet('Įklijuoti duomenis', `<p class="mut">Palaikyk pirštą lauke, rinkis Paste ir spausk „Perkelti“.</p><label class="fl">Nukopijuoti duomenys<textarea class="in ta" id="own-t" rows="4" spellcheck="false"></textarea></label><div class="cta">${btn('ownTake', 'Perkelti', { c: 'pri', x: 'type="button"' })}</div><p class="live" id="own-s" role="status"></p>`, { n: 'phone', focus: '#own-t' }); }
 
@@ -179,20 +181,20 @@ const ownA = {
   ownTake: () => takeData(V('own-t')), ownInstall: async () => { if (prompt_) { prompt_.prompt(); prompt_ = null; } },
   syncOn: el => { el.disabled = true; cloudOn(V('own-k')).then(ok => { if (!ok) el.disabled = false; }); }, syncCopy: () => copy(syncCode(), 'Kodas nukopijuotas'),
   syncOff: () => { const c = CL.cfg; CL.cfg = null; CL.err = ''; lsSet('gt2-sync', null); clearTimeout(CL.t); setSync('local'); dlg().close(); render(); toast('Atjungta. Įrašai čia liko.', () => { CL.cfg = c; lsSet('gt2-sync', JSON.stringify(c)); cloud(); }); },
-  moveCopy: () => copy(pack_, 'Nukopijuota. Dabar atidaryk naująją ir spausk „Įklijuoti“.'),
+  moveCopy: () => copy(pack_, OWN ? 'Nukopijuota. Kitoje programėlėje spausk „Įklijuoti“.' : 'Nukopijuota. Dabar atidaryk naująją ir spausk „Įklijuoti“.'),
   cfmOk: () => { const c = card_; card_ = null; if (!c) return; const un = saveCard(c); dlg().close(); render(); toast('Įrašyta', un); },
   part: el => { const k = el.dataset.d, on = !look().hide.includes(k); S.cfg.mods = mods().filter(m => m.id !== 'part-' + k); if (on === !look().hide.includes(k)) S.cfg.mods = S.cfg.mods.concat([{ id: 'part-' + k, t: Date.now(), txt: (on ? 'Paslėpta: ' : 'Rodoma: ') + HOME_N[k], ...(on ? { hide: [k] } : { show: [k] }) }]); putCfg(); render(); el.setAttribute('aria-pressed', String(!on)); },
   modOut: () => { const t = V('mod-q'); if (!t) { toast('Parašyk, ką pakeisti.'); return; } dlg().close(); openOut(bigUrl(t)); }, reload: () => location.reload()
 };
 if (typeof document !== 'undefined') document.addEventListener('change', async ev => { const i = ev.target; if (i.id !== 'own-f' || !i.files[0]) return; const t = await i.files[0].text(); i.value = ''; takeData(t); });
 
-/* ---------- atsinaujina pati: nauja versija parsiunčiama fone ir įsijungia kitą kartą atidarius ---------- */
+/* ---------- atsinaujina pati: atidarius parsiunčiama nauja versija ir iškart įsijungia; jei tuo metu kažką rašai, palaukia ---------- */
 let fresh_ = false, born = Date.now();
 function ownBoot() {
   if (!('serviceWorker' in navigator) || !/^https:$/.test(location.protocol) && location.hostname !== 'localhost') return;
   const idle = () => !typing() && !dlg().open;
-  navigator.serviceWorker.addEventListener('message', ev => { if (!ev.data || ev.data.k !== 'nauja') return; fresh_ = true; if (Date.now() - born < 5000 && idle() && ui.tab === 'home') location.reload(); else { const el = toastEl(); toast('Programėlė atsinaujino'); el.innerHTML += '<button data-a="reload">Įjungti</button>'; clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 9000); } });
+  navigator.serviceWorker.addEventListener('message', ev => { if (!ev.data || ev.data.k !== 'nauja') return; fresh_ = true; if (Date.now() - born < 6000 && idle()) location.reload(); else { const el = toastEl(); toast('Programėlė atsinaujino'); el.innerHTML += '<button data-a="reload">Įjungti</button>'; clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 9000); } });
   const check = () => navigator.serviceWorker.ready.then(r => { r.update().catch(() => {}); r.active && r.active.postMessage({ k: 'tikrink' }); }).catch(() => {});
   navigator.serviceWorker.register('sw.js').then(check).catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (fresh_ && idle()) { location.reload(); return; } check(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (fresh_ && idle()) { location.reload(); return; } born = Date.now(); check(); });
 }

@@ -3,7 +3,7 @@
 Suskaičiuoja kiekvieno programėlės failo parašą. Telefonai pagal versija.json supranta, kad yra nauja versija."""
 import hashlib, json, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
-skip = re.compile(r'^(\.git|irankiai|versija\.json|sw\.js|CLAUDE\.md|README\.md|\.nojekyll|.*/OFL\.txt|icons/start-)')
+skip = re.compile(r'^(\.git|irankiai|versija\.json|sw\.js|CLAUDE\.md|README\.md|\.nojekyll|.*/OFL\.txt|icons/startas-)')
 f = {}
 for d, _, names in os.walk('.'):
     for n in names:
