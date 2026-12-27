@@ -21,30 +21,31 @@ const free = (kind, r) => { while (S[kind][KIND[kind].key(r)] && !S[kind][KIND[k
 function sheetAdd() {
   const o = (a, i, t, sub, d) => `<button type="button" class="opt ${d || a}" data-a="${a}" ${d ? `data-d="${d}"` : ''}>${ic(i)}<span>${t}${sub ? `<em>${sub}</em>` : ''}</span></button>`, n = nextDay();
   openSheet('Įrašyti', `<h3>Salė</h3><div class="opts">${o('goGym', 'gym', n && n.today ? 'Tęsti' : 'Treniruotė', n ? esc(n.d.name) : '')}${o('exNew', 'plus', 'Naujas pratimas')}</div>
-    <h3>Bėgimas ir dviratis</h3><div class="opts">${o('cardio', 'run', 'Bėgimas', '', 'run')}${o('cardio', 'ride', 'Dviratis', '', 'ride')}</div>
+    <h3>Kitas sportas</h3><div class="opts t">${['swim', 'run', 'ride'].map(k => o('cardio', k, SP[k].name, '', k)).join('')}</div>
     <h3>Kūnas</h3><div class="opts">${o('weight', 'scale', 'Svoris')}${o('meas', 'tape', 'Apimtys')}</div>
     <label class="fl">Arba parašyk savais žodžiais<span class="ask1"><input class="in" id="say" placeholder="nubėgau 8 km per 44 min" autocomplete="off" enterkeyhint="send"><button type="button" class="ib go" data-a="say" aria-label="${OWN ? 'Įrašyti' : 'Siųsti Claude'}">${ic('send')}</button></span><span class="hint">${OWN ? 'Tinka ir „svoris 78,4“ arba „bench press 80x8, 80x7“.' : 'Claude supras ir paruoš įrašą, tau liks patvirtinti.'}</span></label>`, { n: 'add' });
 }
-function sheetCardio(sport, r) {
-  const s = SP[sport], run = sport === 'run', last = model()[sport].slice(-1)[0], sec = r ? r.sec : 0;
-  openSheet(r ? (run ? 'Bėgimas' : 'Važiavimas') : (run ? 'Naujas bėgimas' : 'Naujas važiavimas'), `
-    ${dateRow('c-d', r ? r.t : Date.now())}
-    <div class="trio">${field('c-km', 'Atstumas, km', { mode: 'decimal', big: 1, v: r ? lt(r.dist) : '', ph: last ? lt(last.dist, 1) : run ? '8' : '40' })}
+function sheetCardio(sport, r, fin) {
+  const s = SP[sport], run = sport === 'run', swim = sport === 'swim', last = model()[sport].slice(-1)[0], sec = r ? r.sec : 0;
+  openSheet(fin ? 'Baigta' : r ? { run: 'Bėgimas', ride: 'Važiavimas', swim: 'Plaukimas' }[sport] : { run: 'Naujas bėgimas', ride: 'Naujas važiavimas', swim: 'Naujas plaukimas' }[sport], `
+    ${r && (r.route || r.splits) ? gpsPart({ ...r, sport }) : ''}${dateRow('c-d', r ? r.t : Date.now())}
+    <div class="trio">${field('c-km', swim ? 'Atstumas, m' : 'Atstumas, km', { mode: swim ? 'numeric' : 'decimal', big: 1, v: r ? swim ? Math.round(r.dist * 1000) : lt(r.dist) : '', ph: last ? swim ? Math.round(last.dist * 1000) : lt(last.dist, 1) : { run: '8', ride: '40', swim: '1500' }[sport] })}
       <div class="fl">Laikas<div class="hms"><label><input class="in bigin" id="c-h" inputmode="numeric" value="${sec >= 3600 ? Math.floor(sec / 3600) : ''}" placeholder="0" autocomplete="off"><span>h</span></label><label><input class="in bigin" id="c-m" inputmode="numeric" value="${r ? Math.floor(sec % 3600 / 60) : ''}" placeholder="00" autocomplete="off"><span>min</span></label><label><input class="in bigin" id="c-s" inputmode="numeric" value="${r ? Math.round(sec % 60) : ''}" placeholder="00" autocomplete="off"><span>s</span></label></div></div></div>
+    ${swim && !r ? `<div class="chips qm" role="group" aria-label="Atstumas metrais">${[500, 1000, 1500, 2000].map(m => `<button type="button" data-a="qm" data-d="${m}">${int(m)} m</button>`).join('')}</div>` : ''}
     <p class="live" id="c-live"></p>
     ${run ? `<div class="fl">Kokia treniruotė${pick('c-kind', KINDS_RUN, r && r.kind)}</div>` : ''}
     <div class="fl">Kaip jautėsi${pick('c-feel', FEEL, r && r.feel)}</div>
-    <div class="duo">${field('c-hr', 'Vid. pulsas', { mode: 'numeric', v: r && r.hr || '', ph: 'nebūtina' })}${field('c-el', 'Pakilimas, m', { mode: 'numeric', v: r && r.elev || '', ph: 'nebūtina' })}</div>
+    <div class="duo">${field('c-hr', 'Vid. pulsas', { mode: 'numeric', v: r && r.hr || '', ph: 'nebūtina' })}${swim ? '' : field('c-el', 'Pakilimas, m', { mode: 'numeric', v: r && r.elev || '', ph: 'nebūtina' })}</div>
     ${field('c-note', 'Pastaba', { v: r && r.note || '', max: 200, ph: 'nebūtina' })}
-    <div class="cta">${btn('cardioSave', 'Išsaugoti', { c: 'pri', d: r ? r.k : '', x: `type="button" data-f="${sport}"` })}${r ? btn('delRec', 'Ištrinti', { c: 'gh', d: r.k, x: 'type="button" data-f="cardio"' }) : ''}</div>`, { n: 'cardio', focus: '#c-km' });
+    <div class="cta">${btn('cardioSave', 'Išsaugoti', { c: 'pri', d: r && !fin ? r.k : '', x: `type="button" data-f="${sport}"${fin ? ' data-g="1"' : ''}` })}${fin ? btn('recDrop', 'Ištrinti', { c: 'gh', x: 'type="button"' }) : r ? btn('delRec', 'Ištrinti', { c: 'gh', d: r.k, x: 'type="button" data-f="cardio"' }) : ''}</div>`, { n: 'cardio', focus: r ? '' : '#c-km' });
   livePace(sport);
 }
 function readTime() { return (num(V('c-h')) || 0) * 3600 + (num(V('c-m')) || 0) * 60 + (num(V('c-s')) || 0); }
 function livePace(sport) {
-  const el = document.getElementById('c-live'); if (!el) return; const km = num(V('c-km')), s = readTime(); sport = sport || document.querySelector('[data-a="cardioSave"]').dataset.f;
-  if (!(km > 0) || !(s > 0)) { el.textContent = sport === 'run' ? 'Tempą apskaičiuosiu iš atstumo ir laiko.' : 'Greitį apskaičiuosiu iš atstumo ir laiko.'; return; }
-  const v = pace({ sport, dist: km, sec: s }), L = model()[sport].filter(c => c.dist >= SP[sport].min).slice(-10); let t = sport === 'run' ? `Tempas ${mmss(v)} min/km` : `Greitis ${lt(v, 1)} km/h`;
-  if (L.length > 2) { const a = L.reduce((q, c) => q + pace(c), 0) / L.length, d = v - a; if (Math.abs(d) >= (sport === 'run' ? 3 : .4)) t += `, ${(sport === 'run' ? d < 0 : d > 0) ? 'greičiau' : 'lėčiau'} nei vidutiniškai (${paceF(sport, a)})`; }
+  const el = document.getElementById('c-live'); if (!el) return; sport = sport || document.querySelector('[data-a="cardioSave"]').dataset.f; const km = num(V('c-km')) / (sport === 'swim' ? 1000 : 1), s = readTime();
+  if (!(km > 0) || !(s > 0)) { el.textContent = sport === 'ride' ? 'Greitį apskaičiuosiu iš atstumo ir laiko.' : 'Tempą apskaičiuosiu iš atstumo ir laiko.'; return; }
+  const v = pace({ sport, dist: km, sec: s }), L = model()[sport].filter(c => c.dist >= SP[sport].min).slice(-10); let t = `${sport === 'ride' ? 'Greitis' : 'Tempas'} ${paceF(sport, v)} ${paceU[sport]}`;
+  if (L.length > 2) { const a = L.reduce((q, c) => q + pace(c), 0) / L.length, d = v - a; if (Math.abs(d) >= ({ run: 3, ride: .4, swim: 1 })[sport]) t += `, ${(sport === 'ride' ? d > 0 : d < 0) ? 'greičiau' : 'lėčiau'} nei vidutiniškai (${paceF(sport, a)})`; }
   el.textContent = t;
 }
 function sheetWeight(r) {
@@ -66,7 +67,7 @@ function sheetDay(t) {
   const d = sessionsByDay().get(day0(t)); if (!d) { closeSheet(); return; }
   let h = '';
   if (d.gym.length) h += `<section><h3>${ic('gym')}${esc(gymName(d.gym))}</h3><ul class="hist">${d.gym.map(l => { const e = exOf(l.ex) || { name: '?' }, v = versus(l), c = l.note || l.sets.map((s, i) => s[2] ? `${i + 1}: ${s[2]}` : '').filter(Boolean).join('; '); return `<li><button type="button" data-a="log" data-d="${l.k}" data-f="${t}"><span class="ss"><b>${esc(e.name)}</b><br>${setsHtml(l, e)}${c ? `<em>${esc(c)}</em>` : ''}</span>${v ? arrow(v.dir) : ''}</button></li>`; }).join('')}</ul></section>`;
-  ['run', 'ride'].forEach(k => d[k].forEach(c => { h += `<section><h3>${ic(k)}${SP[k].name}</h3><ul class="hist"><li><button type="button" data-a="cardioEdit" data-d="${c.k}"><span class="ss"><b>${lt(c.dist, 1)} km</b> per ${hms(c.sec)}${c.note || c.desc || c.name ? `<em>${esc(c.note || c.desc || c.name)}</em>` : ''}</span><b class="pp">${paceTxt(c)}</b></button></li></ul></section>`; }));
+  SPK.forEach(k => d[k].forEach(c => { h += `<section><h3>${ic(k)}${SP[k].name}</h3><ul class="hist"><li><button type="button" data-a="cardioEdit" data-d="${c.k}"><span class="ss"><b>${kmF(k, c.dist)}</b> per ${hms(c.sec)}${c.note || c.desc || c.name ? `<em>${esc(c.note || c.desc || c.name)}</em>` : ''}</span><b class="pp">${paceTxt(c)}</b></button></li></ul></section>`; }));
   openSheet(cap(WD[new Date(t).getDay()]) + ', ' + fd(t), h, { n: 'day' });
 }
 // vienos treniruotės pratimas: visi setai redaguojami
@@ -95,26 +96,26 @@ function sugHtml(q, day) {
 }
 function sheetGoals() {
   const g = S.cfg.goals, ev = S.cfg.every, w = [...Array(4)].map((_, i) => weekStats(addDays(week0(Date.now()), -7 * (i + 1)))), a = k => w.reduce((q, x) => q + (k === 'gym' ? x.gym : x[k].km), 0) / 4;
-  openSheet('Savaitės tikslai', `<div class="quad t3">${field('g-gym', 'Salė, kartai', { mode: 'numeric', v: g.gym || '', ph: '–' })}${field('g-run', 'Bėgimas, km', { mode: 'decimal', v: g.run ? lt(g.run) : '', ph: '–' })}${field('g-ride', 'Dviratis, km', { mode: 'decimal', v: g.ride ? lt(g.ride) : '', ph: '–' })}</div>
-    <p class="how">Per paskutines 4 savaites vidutiniškai: salė ${lt(a('gym'), 1)} k., bėgimas ${lt(a('run'), 0)} km, dviratis ${lt(a('ride'), 0)} km per savaitę.</p>
+  openSheet('Savaitės tikslai', `<div class="duo">${SPK.map(k => field('g-' + k, SP[k].name + ', km', { mode: 'decimal', v: g[k] ? lt(g[k]) : '', ph: '–' })).join('')}${field('g-gym', 'Salė, kartai', { mode: 'numeric', v: g.gym || '', ph: '–' })}</div>
+    <p class="how">Per paskutines 4 savaites vidutiniškai: plaukimas ${lt(a('swim'), a('swim') % 1 ? 1 : 0)} km, bėgimas ${lt(a('run'), 0)} km, dviratis ${lt(a('ride'), 0)} km, salė ${lt(a('gym'), a('gym') % 1 ? 1 : 0)} k. per savaitę.</p>
     <h3>Priminti įvesti</h3><div class="duo">${field('g-w', 'Svorį kas, d.', { mode: 'numeric', v: ev.weight })}${field('g-m', 'Apimtis kas, d.', { mode: 'numeric', v: ev.meas })}</div>
     <div class="cta">${btn('goalsSave', 'Išsaugoti', { c: 'pri', x: 'type="button"' })}</div>`, { n: 'goals' });
 }
 function sheetImport() {
   openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Jei telefone trūksta vietos, užtenka jame esančio <b>activities.csv</b>.</li></ol>
-    <label class="filebtn"><input type="file" id="imp" accept=".zip,.csv,text/csv,application/zip"><span>${ic('file')}Pasirinkti failą</span></label><p class="live" id="imp-s">Pridėsiu tik tuos bėgimus ir važiavimus, kurių dar nėra.</p>`, { n: 'imp' });
+    <label class="filebtn"><input type="file" id="imp" accept=".zip,.csv,text/csv,application/zip"><span>${ic('file')}Pasirinkti failą</span></label><p class="live" id="imp-s">Pridėsiu tik tuos bėgimus, važiavimus ir plaukimus, kurių dar nėra.</p>`, { n: 'imp' });
 }
 function sheetSettings() {
   openSheet('Nustatymai', `<ul class="setl">
     <li>${ic('edit')}<div><b>Pakeisti programėlę</b><span>Parašyk, ką keisti${mods().length && !OWN ? `. Pritaikyta: ${mods().length}` : ''}</span></div>${btn('modsOpen', 'Rašyti', { c: 'sm', x: 'type="button"' })}</li>
     <li>${ic('flag')}<div><b>Tikslai ir priminimai</b><span>Salė ${S.cfg.goals.gym || '–'} k., bėgimas ${S.cfg.goals.run ? lt(S.cfg.goals.run) + ' km' : 'nenustatyta'}</span></div>${btn('goals', 'Keisti', { c: 'sm', x: 'type="button"' })}</li>
     <li class="bgs">${ic('img')}<div><b>Fonas</b><div class="pick wrap">${SCENES.map(([k, n]) => `<button type="button" data-a="bg" data-d="${k}" aria-pressed="${(lsGet('gt2-bg') || 'auto') === k}">${n}</button>`).join('')}${lsGet('gt2-photo') ? `<button type="button" data-a="bg" data-d="own" aria-pressed="${lsGet('gt2-bg') === 'own'}">Mano nuotrauka</button>` : ''}<label class="phb"><input type="file" id="photo" accept="image/*"><span>${lsGet('gt2-photo') ? 'Kita nuotrauka' : 'Sava nuotrauka'}</span></label></div></div></li>
-    <li>${ic('run')}<div><b>Strava</b><span>Įkelti bėgimus ir važiavimus iš failo</span></div>${btn('importOpen', 'Įkelti', { c: 'sm', x: 'type="button"' })}</li>
+    <li>${ic('run')}<div><b>Strava</b><span>Bėgimai, važiavimai ir plaukimai iš failo</span></div>${btn('importOpen', 'Įkelti', { c: 'sm', x: 'type="button"' })}</li>
     ${OWN ? `<li>${ic('phone')}<div><b>Telefonas ir kompiuteris</b><span>${CL.cfg ? CL.err ? 'Reikia prijungti iš naujo' : 'Įjungta, kopija užrakinta' : 'Dabar įrašai tik šiame įrenginyje'}</span></div>${btn('syncOpen', CL.cfg ? 'Atidaryti' : 'Įjungti', { c: 'sm', x: 'type="button"' })}</li>
     <li>${ic('file')}<div><b>Duomenys</b><span>Atsarginė kopija ir perkėlimas</span></div>${btn('dataOpen', 'Atidaryti', { c: 'sm', x: 'type="button"' })}</li></ul>` : `<li id="set-mac">${ic('mac')}<div><b>Kompiuteryje</b><span id="mac-s">Claude programoje Mac kompiuteryje atsidaryk šį puslapį, spausk jo pavadinimą viršuje ir rinkis „Install as app“.</span></div><span id="mac-b"></span></li>
     <li>${ic('phone')}<div><b>Nauja programėlė</b><span>Su savo ikona, telefone ir kompiuteryje</span></div>${btn('moveOpen', 'Pereiti', { c: 'sm', x: 'type="button"' })}</li>
     <li id="set-dl">${ic('file')}<div><b>Atsarginė kopija</b><span>Visi tavo įrašai viename faile</span></div><span class="two">${btn('expJson', 'JSON', { c: 'sm', x: 'type="button"' })}${btn('expCsv', 'CSV', { c: 'sm', x: 'type="button"' })}</span></li></ul>`}
-    <p class="mut">${cnt(model().gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(model().run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(model().ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}. ${syncLong()}</p>`, { n: 'set' });
+    <p class="mut">${cnt(model().gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(model().run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(model().ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}, ${cnt(model().swim.length, 'plaukimas', 'plaukimai', 'plaukimų')}. ${syncLong()}</p>`, { n: 'set' });
   if (!OWN) deskSettings();
 }
 const syncLong = () => ({ ok: 'Viskas išsaugota ir matoma visuose tavo įrenginiuose.', saving: 'Saugau…', connecting: 'Jungiuosi…', slow: 'Laukiu ryšio.', offline: 'Nėra ryšio. Įrašai saugomi čia ir išsisiųs, kai ryšys atsiras.', local: 'Viskas išsaugota šiame įrenginyje.', badkey: 'Įrašai išsaugoti čia, bet kopija nebeveikia.', none: 'Atidaryta ne per Claude paskyrą, todėl įrašai lieka tik šiame įrenginyje.' })[sync.state];
@@ -158,10 +159,10 @@ function stravaRecords(text) {
   const cD = I('Activity Date'), cT = I('Activity Type'); if (cD < 0 || cT < 0 || I('Distance') < 0) throw new Error('cols');
   const N = (r, i) => i < 0 ? NaN : parseFloat(String(r[i] || '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.')), out = [];
   R.slice(1).forEach(r => {
-    if (r.length < 5) return; const ty = r[cT], sport = /run/i.test(ty) ? 'run' : /ride|cycl/i.test(ty) && !/velomobile/i.test(ty) ? 'ride' : null; if (!sport) return;
-    const t = stravaDate(r[cD]), a = N(r, I('Distance')), b = N(r, J('Distance')); let km = J('Distance') !== I('Distance') && b > 0 ? b / 1000 : a; if (!(km > 0) && a > 0) km = a;
-    const sec = N(r, I('Moving Time')) || N(r, I('Elapsed Time')); if (!(t > 0) || !(km > .3) || !(sec > 0)) return;
-    const o = { t, sport, dist: Math.round(km * 100) / 100, sec: Math.round(sec), strava: true, name: (r[I('Activity Name')] || '').slice(0, 80) };
+    if (r.length < 5) return; const ty = r[cT], sport = /run/i.test(ty) ? 'run' : /ride|cycl/i.test(ty) && !/velomobile/i.test(ty) ? 'ride' : /swim/i.test(ty) ? 'swim' : null; if (!sport) return;
+    const t = stravaDate(r[cD]), a = N(r, I('Distance')), b = N(r, J('Distance')); let km = J('Distance') !== I('Distance') && b > 0 ? b / 1000 : a; if (!(km > 0) && a > 0) km = a; if (sport === 'swim' && km > 30) km /= 1000;
+    const sec = N(r, I('Moving Time')) || N(r, I('Elapsed Time')); if (!(t > 0) || !(km > (sport === 'swim' ? .04 : .3)) || !(sec > 0)) return;
+    const o = { t, sport, dist: +km.toFixed(sport === 'swim' ? 3 : 2), sec: Math.round(sec), strava: true, name: (r[I('Activity Name')] || '').slice(0, 80) };
     const set = (k, v, d = 0) => { if (v > 0) o[k] = +v.toFixed(d); };
     set('elev', N(r, I('Elevation Gain'))); set('hr', N(r, I('Average Heart Rate'))); set('cad', N(r, I('Average Cadence'))); set('watts', N(r, I('Average Watts'))); set('cal', N(r, I('Calories')));
     const ds = (r[I('Activity Description')] || '').trim(); if (ds) o.desc = ds.slice(0, 200); out.push(o);
@@ -170,7 +171,7 @@ function stravaRecords(text) {
 }
 function importStrava(list) {
   const have = model().cardio.slice(); let n = 0;
-  list.forEach(o => { const dup = have.some(c => c.sport === o.sport && (Math.abs(c.t - o.t) < 9e5 || (sameDay(c.t, o.t) && Math.abs(c.dist - o.dist) < Math.max(.3, o.dist * .05)))); if (dup || S.cardio[KIND.cardio.key(o)]) return; put('cardio', o); have.push(o); n++; });
+  list.forEach(o => { const dup = have.some(c => c.sport === o.sport && (Math.abs(c.t - o.t) < 9e5 || (sameDay(c.t, o.t) && Math.abs(c.dist - o.dist) < Math.max(o.sport === 'swim' ? .05 : .3, o.dist * .05)))); if (dup || S.cardio[KIND.cardio.key(o)]) return; put('cardio', o); have.push(o); n++; });
   return n;
 }
 /* ---------- atsarginė kopija ---------- */

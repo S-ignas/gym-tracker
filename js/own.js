@@ -35,17 +35,17 @@ function mergeIn(o) {
   if (ch) { bust(); saveLocalNow(); }
   return { n, ch };
 }
-const sums = m => `${cnt(m.gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(m.run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(m.ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}`;
+const sums = m => `${cnt(m.gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(m.run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(m.ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}${m.swim.length ? ', ' + cnt(m.swim.length, 'plaukimas', 'plaukimai', 'plaukimų') : ''}`;
 async function takeData(txt) {
   const el = document.getElementById('own-s'), say = t => { if (el) el.textContent = t; };
   let o; try { o = await unpack(txt); } catch (e) { say(String(txt || '').trim() ? 'Čia ne programėlės duomenys. Senojoje programėlėje spausk „Kopijuoti duomenis“ ir bandyk dar kartą.' : 'Iškarpinė tuščia. Pirma nukopijuok duomenis senojoje programėlėje.'); return false; }
   if (o.strava) {
     if (!hasData()) { say('Čia tik bėgimai ir važiavimai. Pirma perkelk visą istoriją iš senosios programėlės.'); return false; }
-    const n = importStrava(o.strava.filter(c => c && c.t > 0 && SP[c.sport] && c.dist > 0 && c.sec > 0)); if (dlg().open) dlg().close(); if (n) go('cardio'); toast(n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Čia viskas jau yra, nieko naujo.'); return true;
+    const n = importStrava(o.strava.filter(c => c && c.t > 0 && SP[c.sport] && c.dist > 0 && c.sec > 0)); if (dlg().open) dlg().close(); if (n) go('prog', { sec: 'all' }); toast(n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Čia viskas jau yra, nieko naujo.'); return true;
   }
   const fresh = !hasData(), r = mergeIn(o), m = model(); if (!r.ch) { toast('Čia viskas jau yra, nieko naujo.'); return true; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if (dlg().open) dlg().close(); changed(); go('home'); toast(fresh ? `Perkelta: ${sums(m)}.` : `Pridėta naujų įrašų: ${r.n}.`);
+  if (dlg().open) dlg().close(); changed(); go('prog', { sec: 'all' }); toast(fresh ? `Perkelta: ${sums(m)}.` : `Pridėta naujų įrašų: ${r.n}.`);
   return true;
 }
 
@@ -104,7 +104,7 @@ async function cloudOn(txt) {
       if (!hasData()) { say('Pirma perkelk duomenis.'); return false; }
       const key = b64(crypto.getRandomValues(new Uint8Array(32))), g = await gh('/gists', { token: txt, m: 'POST', body: { description: 'Gym Tracker: užrakinta duomenų kopija', public: false, files: { [FILE]: { content: await lock(key) } } } }); c = { token: txt, id: g.data.id, key };
     }
-    CL.cfg = c; CL.tag = ''; last_ = null; lsSet('gt2-sync', JSON.stringify(c)); if (dlg().open) dlg().close(); setSync('saving'); await cloud(); go('home'); toast(m ? 'Prijungta. Duomenys čia.' : 'Įjungta'); if (!m) sheetSync(); return true;
+    CL.cfg = c; CL.tag = ''; last_ = null; lsSet('gt2-sync', JSON.stringify(c)); if (dlg().open) dlg().close(); setSync('saving'); await cloud(); go('prog', { sec: 'all' }); toast(m ? 'Prijungta. Duomenys čia.' : 'Įjungta'); if (!m) sheetSync(); return true;
   } catch (e) { say(e.status === 401 ? 'GitHub šio kodo nepriėmė. Nukopijuok jį iš naujo.' : e.status === 403 || e.status === 404 ? 'Kodui trūksta leidimo „gist“. Sukurk naują per nuorodą viršuje.' : e.status ? 'GitHub dabar neatsako. Bandyk po minutės.' : e instanceof TypeError ? 'Nėra interneto ryšio.' : 'Kodas neteisingas arba nukopijuotas ne visas.'); return false; }
 }
 const syncCode = () => 'GYMS1.' + btoa(JSON.stringify(CL.cfg));
@@ -113,11 +113,11 @@ const syncCode = () => 'GYMS1.' + btoa(JSON.stringify(CL.cfg));
 function brief(q) {
   const m = model(), now = Date.now(), out = [], sx = l => l.sets.map(s => `${lt(s[0])}x${s[1]}${s[2] ? ` (${s[2].slice(0, 40)})` : ''}`).join(', '), nq = norm(q), LIM = 3300; let len = 0;
   const add = t => { if (!t || len + t.length > LIM) return false; out.push(t); len += t.length + 1; return true; };
-  add(`Šiandien ${isoD(now)}. Programa: ${S.cfg.days.map(d => d.name).join(', ')}. Tikslai per savaitę: salė ${S.cfg.goals.gym || '-'} k., bėgimas ${S.cfg.goals.run || '-'} km, dviratis ${S.cfg.goals.ride || '-'} km.`);
+  add(`Šiandien ${isoD(now)}. Programa: ${S.cfg.days.map(d => d.name).join(', ')}. Tikslai per savaitę: salė ${S.cfg.goals.gym || '-'} k., bėgimas ${S.cfg.goals.run || '-'} km, dviratis ${S.cfg.goals.ride || '-'} km, plaukimas ${S.cfg.goals.swim || '-'} km.`);
   const G = [...m.groups.values()].filter(g => g.logs.length && nq.includes(norm(g.name))).sort((a, b) => b.name.length - a.name.length)[0];
   if (G) add(`${G.name}, visa istorija (naujausia pirma): ` + G.logs.slice(-22).reverse().map(l => `${isoD(l.t)} ${sx(l)}`).join('; '));
   const T = trends(91).map(({ g, tr }) => `${g.name} ${tr.pct > 0 ? '+' : ''}${lt(tr.pct, 0)}%`).join(', '); if (T) add('Jėgos pokytis per 3 mėn.: ' + T);
-  ['run', 'ride'].forEach(k => { const L = m[k]; if (!L.length) return; const mon = new Map(); L.filter(c => c.t > now - 190 * DAY).forEach(c => { const o = mon.get(isoD(c.t).slice(0, 7)) || { n: 0, km: 0 }; o.n++; o.km += c.dist; mon.set(isoD(c.t).slice(0, 7), o); }); add(`${SP[k].name}: ${[...mon].map(([a, o]) => `${a} ${o.n} k. ${lt(o.km, 0)} km`).join(', ')}. Paskutiniai: ${L.slice(-5).reverse().map(c => `${isoD(c.t)} ${lt(c.dist)} km ${hms(c.sec)}`).join('; ')}`); });
+  SPK.forEach(k => { const L = m[k]; if (!L.length) return; const mon = new Map(); L.filter(c => c.t > now - 190 * DAY).forEach(c => { const o = mon.get(isoD(c.t).slice(0, 7)) || { n: 0, km: 0 }; o.n++; o.km += c.dist; mon.set(isoD(c.t).slice(0, 7), o); }); add(`${SP[k].name}: ${[...mon].map(([a, o]) => `${a} ${o.n} k. ${lt(o.km, k === 'swim' ? 1 : 0)} km`).join(', ')}. Paskutiniai: ${L.slice(-5).reverse().map(c => `${isoD(c.t)} ${kmF(k, c.dist)} ${hms(c.sec)}`).join('; ')}`); });
   if (m.weight.length) add('Svoris: ' + m.weight.slice(-5).map(w => `${isoD(w.t)} ${lt(w.kg)} kg`).join(', '));
   const D = [...sessionsByDay().values()].filter(d => d.gym.length).sort((a, b) => b.t - a.t).slice(0, 14); if (D.length) out.push('Treniruotės salėje:');
   for (const d of D) if (!add(`${isoD(d.t)} ${gymName(d.gym)}: ` + d.gym.map(l => `${(exOf(l.ex) || {}).name} ${sx(l)}`).join('; '))) break;
@@ -128,7 +128,7 @@ const claudeUrl = t => 'https://claude.ai/new?q=' + encodeURIComponent(t);
 const openOut = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 function askOut(q) { q = q.trim(); if (!q) { toast('Parašyk klausimą.'); return; } const c = fromWords(q); if (c) { confirmCard(c); return; } ui.cd = ''; if (ui.tab === 'chat') render(); openOut(claudeUrl(askText(q))); }
 function viewAsk() {
-  return head('Klausk apie savo treniruotes.', '', 'Claude', `<button class="ib gl" data-a="tab" data-d="home" aria-label="Uždaryti">${ic('x')}</button>`) + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
+  return head('Klausk apie savo treniruotes.', '', 'Claude', `<button class="ib gl" data-a="tab" data-d="prog" aria-label="Uždaryti">${ic('x')}</button>`) + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
     <div class="compose"><div class="cbox"><textarea id="q" rows="1" placeholder="Klausk apie treniruotes" enterkeyhint="send" aria-label="Klausimas">${esc(ui.cd || '')}</textarea><button class="ib go" data-a="send" aria-label="Klausti Claude">${ic('send')}</button></div></div>`;
 }
 
@@ -138,11 +138,11 @@ function fromWords(t) {
   const s = ' ' + t.toLowerCase().replace(/\s+/g, ' ') + ' ', n = x => parseFloat(String(x).replace(',', '.')); let d = isoD(Date.now()); if (/užvakar/.test(s)) d = isoD(addDays(Date.now(), -2)); else if (/vakar(?!e|o|in)/.test(s)) d = isoD(addDays(Date.now(), -1)); const iso = s.match(/\d{4}-\d\d-\d\d/); if (iso) d = iso[0];
   if (/\?| (?:kaip|kodėl|kiek|ar) /.test(s)) return null;
   try {
-    const km = s.match(new RegExp(N_ + ' ?km\\b')), ride = /važ|dvira|mynia|bike|ride/.test(s), run = /bėg|run/.test(s);
+    const sw = /plauk/.test(s), mt = sw && s.match(/(\d[\d ]*) ?m(?:etr\S*)?(?= )/); let km = s.match(new RegExp(N_ + ' ?km\\b')); if (!km && mt) km = [mt[0], String(+mt[1].replace(/ /g, '') / 1000)]; const ride = /važ|dvira|mynia|bike|ride/.test(s), run = /bėg|run/.test(s);
     if (km && (ride || run || true)) {
       const r = s.replace(km[0], ' '), a = r.match(/(\d{1,2}):(\d\d):(\d\d)/), b = r.match(/(\d{1,3}):(\d\d)(?!:)/), h = r.match(new RegExp(N_ + ' ?(?:h|val)')), m = r.match(new RegExp(N_ + ' ?min')), sec = r.match(/(\d{1,2}) ?(?:s|sek)\b/);
       let mins = a ? +a[1] * 60 + +a[2] + a[3] / 60 : h || m ? (h ? n(h[1]) * 60 : 0) + (m ? n(m[1]) : 0) + (sec ? sec[1] / 60 : 0) : b ? (ride && +b[1] < 10 ? +b[1] * 60 + +b[2] : +b[1] + b[2] / 60) : 0;
-      if (!mins) return null; const v = n(km[1]) / (mins / 60); return makeCard({ tipas: ride || (!run && v > 21) ? 'dviratis' : 'begimas', km: n(km[1]), minutes: mins, data: d });
+      if (!mins) return null; const v = n(km[1]) / (mins / 60); return makeCard({ tipas: sw ? 'plaukimas' : ride || (!run && v > 21) ? 'dviratis' : 'begimas', km: n(km[1]), minutes: mins, data: d });
     }
     const sets = [...s.matchAll(new RegExp(N_ + ' ?(?:kg)? ?[x×*] ?(\\d{1,3})\\b', 'g'))];
     if (sets.length) { const nm = s.slice(0, sets[0].index + 1).replace(/šiandien|vakar|užvakar|padariau|dariau|[:,]/g, ' ').trim(); if (!nm || !findEx(nm)) return null; return makeCard({ tipas: 'pratimas', pratimas: nm, setai: sets.map(x => ({ kg: n(x[1]), kartai: +x[2] })), data: d }); }
@@ -197,7 +197,7 @@ if (typeof document !== 'undefined') document.addEventListener('change', async e
 let fresh_ = false, born = Date.now();
 function ownBoot() {
   if (!('serviceWorker' in navigator) || !/^https:$/.test(location.protocol) && location.hostname !== 'localhost') return;
-  const idle = () => !typing() && !dlg().open;
+  const idle = () => !typing() && !dlg().open && !recOn() && ui.tab !== 'rec';
   navigator.serviceWorker.addEventListener('message', ev => { if (!ev.data || ev.data.k !== 'nauja') return; fresh_ = true; if (Date.now() - born < 6000 && idle()) location.reload(); else { const el = toastEl(); toast('Programėlė atsinaujino'); el.innerHTML += '<button data-a="reload">Įjungti</button>'; clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 9000); } });
   const check = () => navigator.serviceWorker.ready.then(r => { r.update().catch(() => {}); r.active && r.active.postMessage({ k: 'tikrink' }); }).catch(() => {});
   navigator.serviceWorker.register('sw.js').then(check).catch(() => {});

@@ -50,7 +50,7 @@ function model() {
   // raktas k matomas tik atmintyje, į saugyklą nepatenka
   m.gym = live(S.gym).filter(l => l.sets && l.sets.length);
   m.cardio = live(S.cardio); m.weight = live(S.weight); m.meas = live(S.meas);
-  m.run = m.cardio.filter(c => c.sport === 'run'); m.ride = m.cardio.filter(c => c.sport === 'ride');
+  m.run = m.cardio.filter(c => c.sport === 'run'); m.ride = m.cardio.filter(c => c.sport === 'ride'); m.swim = m.cardio.filter(c => c.sport === 'swim');
   m.gym.forEach(l => { const g = m.groupOf && m.groupOf.get(l.ex); if (g) g.logs.push(l); });
   return (M = m);
 }
@@ -141,8 +141,8 @@ function record(g) { let b = null, v = -1; const from = segment(g); g.logs.forEa
 /* ---------- treniruotės ---------- */
 function sessionsByDay() {
   const m = model(); if (m.byDay) return m.byDay;
-  const o = new Map(), get = t => { const k = day0(t); if (!o.has(k)) o.set(k, { t: k, gym: [], run: [], ride: [] }); return o.get(k); };
-  m.gym.forEach(l => get(l.t).gym.push(l)); m.run.forEach(c => get(c.t).run.push(c)); m.ride.forEach(c => get(c.t).ride.push(c));
+  const o = new Map(), get = t => { const k = day0(t); if (!o.has(k)) o.set(k, { t: k, gym: [], run: [], ride: [], swim: [] }); return o.get(k); };
+  m.gym.forEach(l => get(l.t).gym.push(l)); m.run.forEach(c => get(c.t).run.push(c)); m.ride.forEach(c => get(c.t).ride.push(c)); m.swim.forEach(c => get(c.t).swim.push(c));
   return (m.byDay = o);
 }
 function gymName(logs) {
@@ -163,17 +163,21 @@ function weekStats(w) {
   const end = addDays(w, 7), inW = t => t >= w && t < end, m = model();
   const gym = new Set(m.gym.filter(l => inW(l.t)).map(l => day0(l.t))).size;
   const s = a => a.filter(c => inW(c.t)).reduce((q, c) => ({ n: q.n + 1, km: q.km + c.dist, sec: q.sec + c.sec }), { n: 0, km: 0, sec: 0 });
-  return { gym, run: s(m.run), ride: s(m.ride) };
+  return { gym, run: s(m.run), ride: s(m.ride), swim: s(m.swim) };
 }
 
-/* ---------- bėgimas ir dviratis ---------- */
+/* ---------- plaukimas, bėgimas ir dviratis (atstumas visur laikomas km) ---------- */
 const SP = {
   run: { name: 'Bėgimas', one: 'bėgimas', few: 'bėgimai', many: 'bėgimų', min: 3, unit: '/km', col: 'var(--run)', bests: [5, 10, 21] },
-  ride: { name: 'Dviratis', one: 'važiavimas', few: 'važiavimai', many: 'važiavimų', min: 15, unit: 'km/h', col: 'var(--ride)', bests: [40, 80, 120] }
+  ride: { name: 'Dviratis', one: 'važiavimas', few: 'važiavimai', many: 'važiavimų', min: 15, unit: 'km/h', col: 'var(--ride)', bests: [40, 80, 120] },
+  swim: { name: 'Plaukimas', one: 'plaukimas', few: 'plaukimai', many: 'plaukimų', min: .3, unit: '/100 m', col: 'var(--swim)', bests: [.5, 1, 2] }
 };
-const pace = c => c.sport === 'run' ? c.sec / c.dist : c.dist / (c.sec / 3600);
-const paceF = (sport, v) => sport === 'run' ? mmss(v) : lt(v, 1);
-const paceTxt = c => c.sport === 'run' ? mmss(pace(c)) + '\u00a0/km' : lt(pace(c), 1) + '\u00a0km/h';
+const SPK = ['swim', 'run', 'ride'];
+const pace = c => c.sport === 'run' ? c.sec / c.dist : c.sport === 'swim' ? c.sec / c.dist / 10 : c.dist / (c.sec / 3600);   // min/km, min/100 m arba km/h
+const paceF = (sport, v) => sport === 'ride' ? lt(v, 1) : mmss(v);
+const paceU = { run: 'min/km', ride: 'km/h', swim: 'min/100 m' };
+const kmF = (sport, d) => sport === 'swim' ? int(d * 1000) + '\u00a0m' : lt(d, 1) + '\u00a0km';
+const paceTxt = c => paceF(c.sport, pace(c)) + '\u00a0' + (c.sport === 'run' ? '/km' : c.sport === 'swim' ? '/100\u00a0m' : 'km/h');
 const KINDS_RUN = ['Lengvas', 'Tempas', 'Intervalai', 'Ilgas', 'Varžybos'];
 const FEEL = ['Labai lengva', 'Lengva', 'Vidutiniškai', 'Sunku', 'Labai sunku'];
 

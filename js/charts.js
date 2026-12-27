@@ -116,12 +116,13 @@ function barbell(el, W, w, low) {
       if (d.gym.length) items.push(['gym', .55 + .45 * Math.min(1, vol(d) / mv)]);
       if (d.run.length) items.push(['run', .4 + .6 * Math.min(1, d.run.reduce((a, c) => a + c.dist, 0) / 18)]);
       if (d.ride.length) items.push(['ride', .4 + .6 * Math.min(1, d.ride.reduce((a, c) => a + c.dist, 0) / 110)]);
+      if (d.swim.length) items.push(['swim', .4 + .6 * Math.min(1, d.swim.reduce((a, c) => a + c.dist, 0) / 3)]);
     }
     const q0 = items.length > 1 ? Math.min(pw, (cw - 8) / items.length - 3) : pw, tw = items.length * q0 + (items.length - 1) * 3; let g = '';
     items.forEach(([k, q], j) => { const h = full * q, x = cx - tw / 2 + j * (q0 + 3), y = cy - h / 2, sw = q0 * .3; g += `<g class="plate ${k}"><rect x="${x}" y="${y}" width="${q0}" height="${h}" rx="${q0 * .26}"/><path class="sh" d="M${x + q0 - sw} ${y}h${sw - q0 * .26}q${q0 * .26} 0 ${q0 * .26} ${q0 * .26}V${y + h - q0 * .26}q0 ${q0 * .26} ${-q0 * .26} ${q0 * .26}h${-(sw - q0 * .26)}z"/><rect class="hi" x="${x + q0 * .17}" y="${y + 9}" width="${Math.max(2, q0 * .11)}" height="${h - 18}" rx="1.5"/></g>`; });
     const td = t === now;
     if (!items.length) g = `<circle cx="${cx}" cy="${cy}" r="${td ? 9 : 3}" class="${td ? 'tod' : 'rest'}"/>`;
-    const lbl = items.length ? `${WD[new Date(t).getDay()]}: ${items.map(x => ({ gym: 'salė', run: 'bėgimas', ride: 'dviratis' })[x[0]]).join(', ')}` : '';
+    const lbl = items.length ? `${WD[new Date(t).getDay()]}: ${items.map(x => ({ gym: 'salė', run: 'bėgimas', ride: 'dviratis', swim: 'plaukimas' })[x[0]]).join(', ')}` : '';
     s += `<g ${items.length ? `class="hit" data-a="day" data-t="${t}" role="button" tabindex="0" aria-label="${lbl}"` : ''}><rect x="${cx - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent"/>${g}<text x="${cx}" y="${H - 8}" text-anchor="middle" class="${td ? 'dl td' : 'dl'}">${WDS[i]}</text></g>`;
   }
   el.innerHTML = `<svg class="barbell" width="${W}" height="${H}" role="group" aria-label="Savaitės treniruotės">${s}</svg>`;
@@ -135,7 +136,7 @@ function calendar(el, W) {
     const t = day0(addDays(start, c * 7 + r)); if (t > now) continue;
     const x = L + c * (cell + g), y = 20 + r * (cell + g), d = days.get(t), dt = new Date(t);
     if (r === 0 && dt.getMonth() !== pm) { pm = dt.getMonth(); if (x - px > 30 && x < W - 24) { px = x; s += `<text class="ax${pm === 0 ? ' yr' : ''}" x="${x}" y="11">${pm === 0 ? dt.getFullYear() : MONS[pm]}</text>`; } }
-    const k = d ? ['gym', 'run', 'ride'].filter(q => d[q].length) : [], r0 = cell / 2 - .5, X = x + cell / 2, Y = y + cell / 2;
+    const k = d ? ['gym', 'run', 'ride', 'swim'].filter(q => d[q].length) : [], r0 = cell / 2 - .5, X = x + cell / 2, Y = y + cell / 2;
     if (!k.length) { s += `<circle cx="${X}" cy="${Y}" r="${r0 - 2.5}" class="cc"/>`; continue; }
     glow += `<circle cx="${X}" cy="${Y}" r="${r0 + 2.5}" class="f-${k[0]}"/>`;
     let c1 = `<circle cx="${X}" cy="${Y}" r="${r0}" class="f-${k[0]}"/>`;
@@ -153,19 +154,19 @@ function trace(el, W, P, col) {
 
 /* Metai: kiekviena treniruotė yra švytintis taškas. Kuo daugiau padarei, tuo jis didesnis ir aukščiau */
 function season(el, W, small) {
-  const now = Date.now(), t0 = day0(addDays(now, -365)), m = model(), P = [], big = W > 700, H = small ? 138 : big ? 320 : 290, L = small ? 78 : 0, R = 0, bot = 24, lane = (H - bot) / 3;
+  const now = Date.now(), t0 = day0(addDays(now, -365)), m = model(), P = [], big = W > 700, H = small ? 168 : big ? 380 : 330, L = small ? 84 : 0, R = 0, bot = 24, lane = (H - bot) / 4;
   const push = (k, i, a, v, txt) => { const L_ = a.filter(x => x.t >= t0), mx = Math.max(1, ...L_.map(v).sort((x, y) => x - y).slice(0, Math.max(1, Math.ceil(L_.length * .97)))); L_.forEach(x => { const q = Math.min(1, v(x) / mx); P.push({ k, i, t: x.t, q, x: L + 14 + (x.t - t0) / (now - t0) * (W - L - R - 28), y: small ? lane * i + lane - 10 - q * (lane - 20) : lane * i + lane - 15 - q * (lane - 50), txt: txt(x) }); }); return L_.length; };
   const G = [...sessionsByDay().values()].filter(d => d.gym.length);
-  const n = [push('gym', 0, G, d => d.gym.reduce((a, l) => a + volume(l, exOf(l.ex) || {}), 0), d => [gymName(d.gym), cnt(d.gym.length, 'pratimas', 'pratimai', 'pratimų')]),
-    push('run', 1, m.run, c => c.dist, c => [lt(c.dist, 1) + ' km', 'bėgimas, ' + paceTxt(c)]), push('ride', 2, m.ride, c => c.dist, c => [lt(c.dist, 0) + ' km', 'dviratis, ' + paceTxt(c)])];
-  const tot = n[0] + n[1] + n[2], def = () => readout(el, cnt(tot, 'treniruotė', 'treniruotės', 'treniruočių'), 'Kuo daugiau padarei, tuo taškas didesnis ir aukščiau');
+  const n = [push('swim', 0, m.swim, c => c.dist, c => [kmF('swim', c.dist), 'plaukimas, ' + paceTxt(c)]), push('run', 1, m.run, c => c.dist, c => [lt(c.dist, 1) + ' km', 'bėgimas, ' + paceTxt(c)]), push('ride', 2, m.ride, c => c.dist, c => [lt(c.dist, 0) + ' km', 'dviratis, ' + paceTxt(c)]),
+    push('gym', 3, G, d => d.gym.reduce((a, l) => a + volume(l, exOf(l.ex) || {}), 0), d => [gymName(d.gym), cnt(d.gym.length, 'pratimas', 'pratimai', 'pratimų')])];
+  const tot = n[0] + n[1] + n[2] + n[3], def = () => readout(el, cnt(tot, 'treniruotė', 'treniruotės', 'treniruočių'), 'Kuo daugiau padarei, tuo taškas didesnis ir aukščiau');
   def(); if (!tot) return;
-  const pad = 28, box = el.querySelector('.plot'), dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = (W + 2 * pad) * dpr; cv.height = (H + 2 * pad) * dpr; cv.style.cssText = `width:${W + 2 * pad}px;height:${H + 2 * pad}px;position:absolute;left:-${pad}px;top:-${pad}px;pointer-events:none`; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Per metus: ${n[0]} salės, ${n[1]} bėgimų, ${n[2]} dviračio treniruočių`);
-  const x = cv.getContext('2d'), css = getComputedStyle(el), col = k => css.getPropertyValue('--' + k).trim(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(','), C = { gym: rgb(col('gym')), run: rgb(col('run')), ride: rgb(col('ride')) };
+  const pad = 28, box = el.querySelector('.plot'), dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = (W + 2 * pad) * dpr; cv.height = (H + 2 * pad) * dpr; cv.style.cssText = `width:${W + 2 * pad}px;height:${H + 2 * pad}px;position:absolute;left:-${pad}px;top:-${pad}px;pointer-events:none`; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Per metus: ${n[3]} salės, ${n[1]} bėgimo, ${n[2]} dviračio, ${n[0]} plaukimo treniruočių`);
+  const x = cv.getContext('2d'), css = getComputedStyle(el), col = k => css.getPropertyValue('--' + k).trim(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(','), C = { swim: rgb(col('swim')), run: rgb(col('run')), ride: rgb(col('ride')), gym: rgb(col('gym')) };
   const dens = Object.fromEntries(Object.keys(C).map((k, i) => [k, n[i] > 30 && W < 700 ? .40 : .58]));
   const font = css.fontFamily, paint = sel => {
     x.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr); x.globalCompositeOperation = 'source-over'; x.clearRect(-pad, -pad, W + 2 * pad, H + 2 * pad);
-    ['Salė', 'Bėgimas', 'Dviratis'].forEach((nm, i) => { x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(0, lane * (i + 1) - .5, W, 1); x.font = `500 13px ${font}`; x.fillStyle = 'rgba(255,255,255,.80)'; x.textAlign = 'left'; x.fillText(`${nm} ${n[i]}`, 0, small ? lane * (i + .5) + 5 : lane * i + 17); });
+    ['Plaukimas', 'Bėgimas', 'Dviratis', 'Salė'].forEach((nm, i) => { x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(0, lane * (i + 1) - .5, W, 1); x.font = `500 13px ${font}`; x.fillStyle = 'rgba(255,255,255,.80)'; x.textAlign = 'left'; x.fillText(`${nm} ${n[i]}`, 0, small ? lane * (i + .5) + 5 : lane * i + 17); });
     x.font = `400 13px ${font}`; x.fillStyle = 'rgba(255,255,255,.66)'; x.textAlign = 'center'; const d = new Date(t0); d.setDate(1); d.setMonth(d.getMonth() + 1); const st = big ? 1 : 2; let j = 0;
     for (; d.getTime() < now; d.setMonth(d.getMonth() + 1), j++) { if (j % st) continue; const X = L + 14 + (d.getTime() - t0) / (now - t0) * (W - L - 28); if (X > L + 14 && X < W - 16) x.fillText(d.getMonth() ? MONS[d.getMonth()] : String(d.getFullYear()), X, H - 6); }
     x.globalCompositeOperation = 'lighter';

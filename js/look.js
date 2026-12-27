@@ -30,7 +30,7 @@ function dropMod(id) { S.cfg.mods = mods().filter(m => m.id !== id); putCfg(); a
 /* ---------- ką Claude gali pakeisti pats ---------- */
 const LOOK_RULES = () => `KEITIMAI PROGRAMĖLĖJE
 Jis gali paprašyti pakeisti pačią programėlę. Tada naudok įrankį, o ne aiškink, kaip tai padaryti pačiam:
-- pakeisti_isvaizda: spalvos, dydžiai, „Šiandien“ blokų tvarka ir slėpimas, poilsio laikmatis, fonas.
+- pakeisti_isvaizda: spalvos, dydžiai, „Progreso“ blokų tvarka ir slėpimas, poilsio laikmatis, fonas.
 - pakeisti_programa: pridėti, išimti, pervadinti pratimą, pakeisti setų ar kartų skaičių. Dienos: ${S.cfg.days.map(d => d.name).join(', ')}.
 - pakeisti_tikslus: savaitės tikslai ir kas kiek dienų priminti pasisverti ar pasimatuoti.
 - didesnis_atnaujinimas: kai reikia naujos funkcijos ar kitokio ekrano, ko kitais įrankiais nepadarysi. Aprašyk užduotį aiškiai ir pilnai.
@@ -66,7 +66,7 @@ function applyCard(c) {
     if (Object.keys(r).length && !addMod({ ...clone(r), txt: c.txt })) { if (c.bg) setBg(bg0 || 'auto'); return null; }
     const id = Object.keys(r).length ? mods()[mods().length - 1].id : null; return () => { if (id) dropMod(id); if (c.bg) setBg(bg0 || 'auto'); };
   }
-  if (c.kind === 'goals') { const g = S.cfg.goals, ev = S.cfg.every; ['gym', 'run', 'ride'].forEach(k => { if (r[k]) g[k] = r[k]; }); if (r.w) ev.weight = r.w; if (r.m) ev.meas = r.m; putCfg(); return back; }
+  if (c.kind === 'goals') { const g = S.cfg.goals, ev = S.cfg.every; ['gym', 'run', 'ride', 'swim'].forEach(k => { if (r[k]) g[k] = r[k]; }); if (r.w) ev.weight = r.w; if (r.m) ev.meas = r.m; putCfg(); return back; }
   if (c.kind === 'prog') {
     const f = e => { ['sets', 'min', 'max', 'inc'].forEach(k => { if (r[k]) e[k] = r[k]; }); if (e.max <= e.min) e.max = e.min + 1; if (r.name) e.name = r.name; };
     if (r.op === 'add') { const d = S.cfg.days.find(x => x.id === r.day); if (!d) return null; const old = (S.cfg.archive || []).find(a => norm(a.name) === norm(r.name)), e = old ? { ...old } : { id: uid(), name: r.name, min: 6, max: 12, sets: 2, inc: 2.5 }; delete e.day; if (old) S.cfg.archive = S.cfg.archive.filter(a => a !== old); f(e); d.ex.push(e); }
@@ -89,11 +89,11 @@ function sheetMods() {
   if (OWN) return openSheet('Pakeisti programėlę', `<p class="mut">Parašyk savais žodžiais, ką keisti. Atsidarys Claude su paruošta užduotimi, tau liks paspausti siųsti. Programėlė atsinaujins pati.</p>
     <label class="fl">Ką pakeisti?<textarea class="in ta" id="mod-q" rows="3" placeholder="Pvz. padidink kg ir kartų mygtukus"></textarea></label>
     <div class="cta">${btn('modOut', 'Siųsti Claude', { c: 'pri', x: 'type="button"' })}</div>
-    <h3>Pirmo ekrano dalys</h3><div class="pick wrap">${Object.entries(HOME_N).filter(([k]) => k !== 'sea' || isWide()).map(([k, n]) => `<button type="button" data-a="part" data-d="${k}" aria-pressed="${!look().hide.includes(k)}">${n}</button>`).join('')}</div>`, { n: 'mods' });
+    <h3>Pirmo ekrano dalys</h3><div class="pick wrap">${Object.entries(HOME_N).map(([k, n]) => `<button type="button" data-a="part" data-d="${k}" aria-pressed="${!look().hide.includes(k)}">${n}</button>`).join('')}</div>`, { n: 'mods' });
   const M_ = mods().slice().reverse();
   openSheet('Pakeisti programėlę', `<p class="mut">Parašyk savais žodžiais, ką keisti. Claude paruoš pakeitimą, o tu jį pritaikysi vienu mygtuku.</p>
     <label class="fl">Ką pakeisti?<textarea class="in ta" id="mod-q" rows="3" placeholder="Pvz. padidink kg ir kartų mygtukus"></textarea></label>
     <div class="cta">${btn('modAsk', 'Pakeisti', { c: 'pri', x: 'type="button"' })}</div>
-    <h3>Pavyzdžiai</h3><ul class="exm">${['Paslėpk kūno svorį iš pirmo ekrano', 'Pridėk face pull prie Back dienos, 3 setai', 'Mano tikslas bėgti 20 km per savaitę', 'Noriu naujo ekrano su plaukimu'].map(x => `<li><button type="button" data-a="modEx" data-d="${esc(x)}">${esc(x)}</button></li>`).join('')}</ul>
+    <h3>Pavyzdžiai</h3><ul class="exm">${['Paslėpk kūno svorį iš pirmo ekrano', 'Pridėk face pull prie Back dienos, 3 setai', 'Mano tikslas bėgti 20 km per savaitę', 'Rodyk, kiek valandų sportavau per savaitę'].map(x => `<li><button type="button" data-a="modEx" data-d="${esc(x)}">${esc(x)}</button></li>`).join('')}</ul>
     ${M_.length ? `<h3>Tavo pakeitimai</h3><ul class="arc">${M_.map(m => `<li><span>${esc(m.txt)}<em>${fd(m.t)}</em></span>${btn('modDel', 'Išimti', { c: 'sm', d: m.id, x: 'type="button"' })}</li>`).join('')}</ul>` : ''}`, { n: 'mods', focus: '#mod-q' });
 }

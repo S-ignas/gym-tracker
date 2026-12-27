@@ -52,7 +52,7 @@ function legacyCfg(old) {
     v: 1, u: 1,
     days: (old.days || []).map(d => ({ id: d.id, name: d.name, ex: d.ex.filter(e => !junk(e)).map(ex) })),
     archive: (old.archive || []).map(e => ({ ...ex(e), day: e.day || '' })),
-    goals: { gym: 4, run: null, ride: null }, every: { weight: 7, meas: 30 }, keys: clone(MEAS_KEYS)
+    goals: { gym: 4, run: null, ride: null, swim: null }, every: { weight: 7, meas: 30 }, keys: clone(MEAS_KEYS)
   };
 }
 function legacyRecords(old) {
