@@ -31,6 +31,7 @@ Skirta Claude, kai savininkas paprašo ką nors pakeisti. Su juo kalbėk lietuvi
 - „Istorija“ išsiskleidžia pačiame pratime mažomis eilutėmis (`histRows`, `ui.hist`), niekur neišeinant.
 - Meniu viduryje yra Progresas, ne „+“. „+“ yra Progreso viršuje (`sheetAdd`), o kiekvienas sportas turi savo įrašymo mygtuką.
 - Salėje tarp dienų braukiama pirštu (`SW`, `swipeTo` faile `main.js`). Bėgimas ir dviratis telefone prasideda dideliu mygtuku „Pradėti“.
+- Programėle dalinasi su draugais tuo pačiu adresu. Pirmas langas (`viewStart`) turi tikti naujam žmogui: didelis „Pradėti“, perkėlimas suskleistas po „Jau turiu įrašų“. Atidarius Messenger ar Instagram viduje (`inApp`), siunčiama į Safari arba Chrome.
 - Logotipas paprastas: balta štanga oranžiniame fone. Pakeitus logotipą, telefone jis atsinaujina tik iš naujo įdėjus ikoną, o ištrynus ikoną dingsta ir joje laikomi duomenys, todėl apie tai visada įspėk.
 
 ## Duomenys

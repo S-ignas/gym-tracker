@@ -52,15 +52,24 @@ async function takeData(txt) {
 /* ---------- pirmas atidarymas ---------- */
 const APP_ICON = 'icons/logo-192.png';
 const iosSteps = `<ol class="steps"><li>Apačioje spausk <b>Share</b> (kvadratas su rodykle į viršų). Jei jo nematai, pirma spausk <b>tris taškus</b>.</li><li>Paslink žemyn ir rinkis <b>Add to Home Screen</b>.</li><li>Viršuje spausk <b>Add</b>. Ikona atsiras šalia kitų programėlių.</li></ol>`;
+// Messenger, Instagram ir panašių programėlių vidinė naršyklė: iš jos į telefoną įsidėti negalima
+const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|TikTok|musical_ly|Bytedance|LinkedInApp|Twitter|; wv\)/i.test(navigator.userAgent) || (/iPhone|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
+const hero = (h, t) => `<img src="${APP_ICON}" alt="" width="104" height="104"><h1>${h}</h1><p>${t}</p>`;
 function viewStart() {
-  document.body.classList.add('first');
-  if (!installed() && (isIOS || isAndroid) && !ui.here) return `<div class="first"><img src="${APP_ICON}" alt="" width="104" height="104"><h1>Gym Tracker</h1><p>Įsidėk į telefoną, ir atsidarys per visą ekraną, kaip bet kuri kita programėlė.</p>
-    <section>${isIOS ? iosSteps : `<ol class="steps"><li>Spausk naršyklės meniu, <b>tris taškus</b> viršuje.</li><li>Rinkis <b>Install app</b> arba <b>Add to Home screen</b>.</li></ol>${prompt_ ? `<div class="cta">${btn('ownInstall', 'Įdiegti', { c: 'pri' })}</div>` : ''}`}</section>
-    <button class="lk" data-a="ownHere">Naudoti naršyklėje</button></div>`;
-  return `<div class="first"><img src="${APP_ICON}" alt="" width="104" height="104"><h1>Perkelk savo treniruotes</h1><p>Reikia tik vieną kartą. Visa istorija liks.</p>
-    <section><ol class="steps"><li>Atidaryk senąją programėlę Claude: <b>Nustatymai</b>, tada <b>Nauja programėlė</b>.</li><li>Ten spausk <b>Kopijuoti duomenis</b>.</li><li>Grįžk čia ir spausk <b>Įklijuoti</b>.</li></ol>
-    <div class="cta">${btn('ownPaste', 'Įklijuoti', { c: 'pri' })}<a class="btn" href="${APP_URL}" target="_blank" rel="noopener">Atidaryti senąją</a></div><p class="live" id="own-s" role="status"></p></section>
-    <div class="alt"><label class="lk fileb"><input type="file" id="own-f" accept=".json,.txt,application/json,text/plain">Įkelti iš failo</label><button class="lk" data-a="ownJoin">Jau naudoju kitame įrenginyje</button><button class="lk" data-a="ownEmpty">Pradėti nuo nulio</button></div></div>`;
+  document.body.classList.add('first'); const br = isIOS ? 'Safari' : 'Chrome', link = btn('ownLink', 'Kopijuoti nuorodą', { c: inApp ? 'pri' : '' });
+  if (!installed() && (isIOS || isAndroid) && !ui.here) {
+    if (inApp) return `<div class="first">${hero('Atidaryk per ' + br, 'Čia, kitos programėlės viduje, Gym Tracker į telefoną neįsidės.')}
+    <section><ol class="steps"><li>Spausk <b>Kopijuoti nuorodą</b>.</li><li>Atidaryk <b>${br}</b> ir įklijuok ją viršuje arba apačioje, adreso laukelyje.</li></ol><div class="cta">${link}</div></section>
+    <button class="lk" data-a="ownHere">Tik pasižiūrėti čia</button></div>`;
+    return `<div class="first">${hero('Gym Tracker', 'Įsidėk į telefoną, ir atsidarys per visą ekraną, kaip bet kuri kita programėlė.')}
+    <section>${isIOS ? iosSteps : `<ol class="steps"><li>Spausk naršyklės meniu, <b>tris taškus</b> viršuje.</li><li>Rinkis <b>Install app</b> arba <b>Add to Home screen</b>.</li></ol>${prompt_ ? `<div class="cta">${btn('ownInstall', 'Įdiegti', { c: 'pri' })}</div>` : ''}`}<p class="how">Paskui atidaryk iš naujos ikonos ir spausk „Pradėti“.</p></section>
+    <button class="lk" data-a="ownLink">Neranda? Nukopijuok nuorodą ir atidaryk per ${br}</button><button class="lk" data-a="ownHere">Naudoti naršyklėje</button></div>`;
+  }
+  return `<div class="first">${hero('Gym Tracker', 'Salė, bėgimas, dviratis ir plaukimas vienoje vietoje. Įrašai lieka tik tavo įrenginyje.')}
+    <div class="cta go1">${btn('ownEmpty', 'Pradėti', { c: 'pri' })}</div>
+    <details class="have"><summary>Jau turiu įrašų${ic('down1')}</summary><div class="hv"><p class="mut">Senojoje programėlėje ar kitame telefone: Nustatymai, Duomenys, kopijuoti. Tada grįžk čia.</p>
+    <div class="cta">${btn('ownPaste', 'Įklijuoti duomenis', {})}</div><p class="live" id="own-s" role="status"></p>
+    <div class="alt"><label class="lk fileb"><input type="file" id="own-f" accept=".json,.txt,application/json,text/plain">Įkelti iš failo</label><button class="lk" data-a="ownJoin">Prijungti prie kito įrenginio</button><a class="lk" href="${APP_URL}" target="_blank" rel="noopener">Mano senoji programėlė Claude</a></div></div></details></div>`;
 }
 let prompt_ = null; if (OWN) addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); prompt_ = ev; if (!hasData()) render(); });
 
@@ -180,7 +189,7 @@ function sheetData() {
 function sheetPaste() { openSheet('Įklijuoti duomenis', `<p class="mut">Palaikyk pirštą lauke, rinkis Paste ir spausk „Perkelti“.</p><label class="fl">Nukopijuoti duomenys<textarea class="in ta" id="own-t" rows="4" spellcheck="false"></textarea></label><div class="cta">${btn('ownTake', 'Perkelti', { c: 'pri', x: 'type="button"' })}</div><p class="live" id="own-s" role="status"></p>`, { n: 'phone', focus: '#own-t' }); }
 
 const ownA = {
-  ownHere: () => { ui.here = 1; render(); }, ownJoin: () => sheetJoin(), syncOpen: () => sheetSync(), dataOpen: () => sheetData(), moveOpen: () => sheetMove(),
+  ownHere: () => { ui.here = 1; render(); }, ownLink: () => copy(OWN_URL, 'Nuoroda nukopijuota'), ownJoin: () => sheetJoin(), syncOpen: () => sheetSync(), dataOpen: () => sheetData(), moveOpen: () => sheetMove(),
   ownEmpty: () => { S.cfg = legacyCfg({ days: [{ id: 'a', name: 'A diena', ex: [] }] }); putCfg(); go('gym', { edit: true }); },
   ownPaste: async () => { let t = null; try { t = await navigator.clipboard.readText(); } catch (e) {} if (t == null) sheetPaste(); else await takeData(t); },
   ownTake: () => takeData(V('own-t')), ownInstall: async () => { if (prompt_) { prompt_.prompt(); prompt_ = null; } },

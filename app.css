@@ -223,3 +223,7 @@ body[data-tab=rec] #nav,body[data-tab=rec] #rest{display:none}body[data-tab=rec]
 .qm{margin:0;padding:0;overflow:visible}.qm button{flex:1;padding-inline:0}
 @media (min-width:1000px) and (max-width:1279px){#view .ov .big3.four{gap:10px}#view .ov .big3.four b{font-size:30px}}
 .spl summary{display:flex;align-items:center;gap:6px;min-height:44px}.spl summary::-webkit-details-marker{display:none}.spl summary .ic{width:18px;height:18px;transition:rotate .2s var(--out)}.spl[open] summary .ic{rotate:180deg}@media (max-height:700px){.trk.live{min-height:64px}.rbar{min-height:80px}.rbtn.big{width:80px;height:80px}}
+
+/* pirmas atidarymas */
+.first .go1{width:100%;margin-top:14px}.first .go1 .btn{min-height:58px;font-size:18px}.first .have{width:100%;margin-top:6px}.have summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;color:var(--mut);cursor:pointer;list-style:none}.have summary::-webkit-details-marker{display:none}.have summary .ic{width:18px;height:18px;transition:rotate .2s var(--out)}.have[open] summary .ic{rotate:180deg}.first .hv{text-align:left;padding-top:6px}.first .lk{text-align:center;text-wrap:balance}
+.late{max-width:30ch;text-align:center;color:var(--mut);opacity:0;animation:late .3s 7s forwards}@keyframes late{to{opacity:1}}
