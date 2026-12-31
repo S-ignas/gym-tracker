@@ -21,7 +21,9 @@ const IC = {
   trash: '<path d="M5 7.500h14M9.5 7.500V5h5v2.500M7 7.5 8 19h8l1-11.5"/>', cal: '<rect x="4.5" y="6" width="15" height="13" rx="2.5"/><path d="M4.5 10.500h15M8.5 4v4M15.5 4v4"/>',
   mac: '<rect x="4" y="5" width="16" height="10.5" rx="2"/><path d="M9 19h6M12 15.500V19"/>', phone: '<rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M11 17.500h2"/>',
   img: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="m4.500 16 4.500-5 3.500 4 2-2.200 5 5"/><circle cx="15.500" cy="9" r="1.300"/>',
-  file: '<path d="M7 4h7l4 4v12H7zM14 4v4h4"/>'
+  file: '<path d="M7 4h7l4 4v12H7zM14 4v4h4"/>',
+  all: '<rect x="4.500" y="4.500" width="6" height="6" rx="1.600"/><rect x="13.500" y="4.500" width="6" height="6" rx="1.600"/><rect x="4.500" y="13.500" width="6" height="6" rx="1.600"/><rect x="13.500" y="13.500" width="6" height="6" rx="1.600"/>',
+  spd: '<circle cx="12" cy="13.500" r="6.500"/><path d="m12 13.500 2.800-2.800M10 4h4M12 4v3"/>'
 };
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const arrow = d => d > 0 ? `<span class="tr up">${ic('up')}</span>` : d < 0 ? `<span class="tr dn">${ic('down')}</span>` : '<span class="tr eq">=</span>';
@@ -43,10 +45,6 @@ const HOME = {
     return card('week', cur ? 'Ši savaitė' : fdS(w) + ' – ' + fdS(addDays(w, 6)), `<span class="wk"><button class="ib s" data-a="week" data-d="-1" aria-label="Ankstesnė savaitė">${ic('back')}</button><button class="ib s" data-a="week" data-d="1" ${cur ? 'disabled' : ''} aria-label="Kita savaitė">${ic('next')}</button></span>`,
       `${chart((el, W) => barbell(el, W, w, isWide() && !roomy()))}<div class="meters">${meter('swim', lt(st.swim.km, st.swim.km % 1 ? 1 : 0), g.swim, 'km')}${meter('run', lt(st.run.km, st.run.km % 1 ? 1 : 0), g.run, 'km')}${meter('ride', lt(st.ride.km, 0), g.ride, 'km')}${meter('gym', st.gym, g.gym, g.gym ? '' : 'k.')}</div>`);
   },
-  body() {
-    const W = model().weight, l = W[W.length - 1], Y = W.filter(x => x.t > Date.now() - 365 * DAY), d = Y.length > 1 ? l.kg - Y[0].kg : 0;
-    return card('bod', 'Kūno svoris', btn('weight', 'Įvesti', { c: 'xs' }), l ? big(lt(l.kg), 'kg', d ? `${d > 0 ? '+' : '−'}${lt(Math.abs(d))} kg nuo ${fd(Y[0].t)}` : cap(ago(l.t))) + (Y.length > 1 ? chart((el, w) => trace(el, w, Y.map(x => ({ t: x.t, y: x.kg })), 'var(--body)')) : '') : '<p class="mut">Dar nėra nė vieno įrašo.</p>');
-  },
   miss() {
     const A = asks(); if (!A.length) return '';
     return card('miss', 'Ko trūksta', String(A.length), `<ul class="asks">${A.map(a => `<li><button data-a="${a.a}" ${a.d ? `data-d="${a.d}"` : ''}>${ic(a.icon, 'lead')}<span><b>${a.t}</b><em>${a.s}</em></span></button><button class="ib s" data-a="hide" data-d="${a.id}" aria-label="Priminti vėliau">${ic('x')}</button></li>`).join('')}</ul>`);
@@ -59,7 +57,7 @@ const HOME = {
   },
   sports() {   // po vieną langelį kiekvienam sportui: šis mėnuo, praėjęs mėnuo ir pusmečio stulpeliai
     const now = new Date(), M = [...Array(6)].map((_, i) => [new Date(now.getFullYear(), now.getMonth() - 5 + i, 1).getTime(), new Date(now.getFullYear(), now.getMonth() - 4 + i, 1).getTime()]), days = [...sessionsByDay().values()], m = model();
-    const tile = (k, nm, v, f, u) => { const mx = Math.max(...v, .001), a = v[5], b = v[4]; return `<button class="tile ${k}" data-a="tab" data-d="${k}"><span class="tn">${ic(k)}${nm}</span><b>${f(a)}<i>${u(a)}</i></b><em>praeitą mėn. ${f(b)}</em><span class="tb" aria-hidden="true">${v.map(x => `<i style="height:${Math.max(6, x / mx * 100)}%"></i>`).join('')}</span></button>`; };
+    const tile = (k, nm, v, f, u) => { const mx = Math.max(...v, .001), a = v[5], b = v[4]; return `<button class="tile ${k}" data-a="prg" data-d="${k}" aria-label="${nm}, progresas"><span class="tn">${ic(k)}${nm}</span><b>${f(a)}<i>${u(a)}</i></b><em>praeitą mėn. ${f(b)}</em><span class="tb" aria-hidden="true">${v.map(x => `<i style="height:${Math.max(6, x / mx * 100)}%"></i>`).join('')}</span></button>`; };
     const gym = M.map(([a, b]) => days.filter(d => d.gym.length && d.t >= a && d.t < b).length), km = k => M.map(([a, b]) => m[k].reduce((q, c) => c.t >= a && c.t < b ? q + c.dist : q, 0)), f = v => lt(v, v < 10 && v % 1 ? 1 : 0), u = () => 'km';
     return card('sps', 'Šis mėnuo', cap(MONN[now.getMonth()]), `<div class="tiles">${tile('swim', 'Plaukimas', km('swim'), f, u)}${tile('run', 'Bėgimas', km('run'), f, u)}${tile('ride', 'Dviratis', km('ride'), f, u)}${tile('gym', 'Salė', gym, String, a => pl(a, 'treniruotė', 'treniruotės', 'treniruočių'))}</div>`);
   },
@@ -69,7 +67,7 @@ const HOME = {
     return card('yr', `${y} metai`, 'Diena po dienos', `<div class="big3 four">${K.map(([k, d, n]) => `<div><i class="sw ${k}"></i><b>${k === 'swim' && d < 10 ? lt(d, d % 1 ? 1 : 0) : int(d)}<i>km</i></b><span>${cnt(n, SP[k].one, SP[k].few, SP[k].many)}</span></div>`).join('')}<div><i class="sw gym"></i><b>${gd}</b><span>${pl(gd, 'treniruotė', 'treniruotės', 'treniruočių')} salėje</span></div></div>${chart(calendar, 'cal')}<p class="how">Taškas yra viena diena. Paspausk, kad pamatytum, ką darei.</p>`);
   }
 };
-const HOME_N = { week: 'Ši savaitė', sports: 'Šis mėnuo', miss: 'Ko trūksta', sea: 'Kiekviena treniruotė', yr: 'Metų kalendorius', body: 'Kūno svoris' };
+const HOME_N = { week: 'Ši savaitė', sports: 'Šis mėnuo', miss: 'Ko trūksta', yr: 'Metų kalendorius', sea: 'Kiekviena treniruotė' };
 const seasonCard = small => card('sea', 'Kiekviena treniruotė', '12 mėnesių', chart((el, W) => season(el, W, small)));
 const cap = s => s[0].toUpperCase() + s.slice(1);
 function syncDot() {
@@ -90,19 +88,16 @@ function draft(e) {
 }
 const planned = (e, t) => { const p = prevLog(e.id, t); return Math.max(e.sets || 2, p ? p.sets.length : 0); };
 function viewGym() {
-  if (ui.gv === 'prog') return viewStrength();
   const ds = S.cfg.days, t = logDay(), day = ds.find(d => d.id === ui.day) || (nextDay() || { d: ds[0] }).d; if (!day) return empty('Dar nėra treniruočių dienų.');
   ui.day = day.id;
   const done = day.ex.filter(e => logOn(e.id, t)).length;
-  let h = head(ui.edit ? 'Tavo programa.' : `${esc(day.name)}.`, ui.edit ? esc(day.name) : done ? `${done} iš ${day.ex.length} pratimų.` : cnt(day.ex.length, 'pratimas', 'pratimai', 'pratimų') + '.', 'Salė', `<button class="datebtn gl${sameDay(t, Date.now()) ? '' : ' on'}" data-a="pickDate">${ic('cal')}<span>${sameDay(t, Date.now()) ? 'Šiandien' : fdS(t)}</span></button><button class="ib gl" data-a="gv" data-d="prog" aria-label="Jėga ir rekordai">${ic('prog')}</button><button class="ib gl" data-a="editDay" aria-label="${ui.edit ? 'Baigti redaguoti' : 'Redaguoti programą'}">${ic(ui.edit ? 'check' : 'edit')}</button>`) + `
+  let h = head(ui.edit ? 'Tavo programa.' : `${esc(day.name)}.`, ui.edit ? esc(day.name) : done ? `${done} iš ${day.ex.length} pratimų.` : cnt(day.ex.length, 'pratimas', 'pratimai', 'pratimų') + '.', 'Salė', `<button class="datebtn gl${sameDay(t, Date.now()) ? '' : ' on'}" data-a="pickDate">${ic('cal')}<span>${sameDay(t, Date.now()) ? 'Šiandien' : fdS(t)}</span></button><button class="ib gl" data-a="editDay" aria-label="${ui.edit ? 'Baigti redaguoti' : 'Redaguoti programą'}">${ic(ui.edit ? 'check' : 'edit')}</button>`) + `
     <div class="chips days" role="group" aria-label="Treniruotės diena">${ds.map(d => `<button data-a="day_" data-d="${d.id}" aria-pressed="${d.id === day.id}">${esc(d.name)}</button>`).join('')}<button class="dadd" data-a="dayNew" aria-label="Pridėti dieną">${ic('plus')}</button></div>`;
   if (ui.edit) return h + editDayView(day);
   if (!day.ex.length) return h + `<div class="gymgrid">${empty(`„${esc(day.name)}“ dar tuščia. Pridėk pirmą pratimą.`, btn('exNew', 'Pridėti pratimą', { c: 'pri', i: 'plus' }))}</div>`;
   if (ui.open === undefined || (ui.open && !day.ex.some(e => e.id === ui.open))) ui.open = (day.ex.find(e => !logOn(e.id, t)) || {}).id || null;
   h += `<div class="gymgrid"><div class="card gc"><div class="pbar" role="img" aria-label="${done} iš ${day.ex.length} pratimų"><i style="width:${done / day.ex.length * 100}%"></i></div><ol class="exl">${day.ex.map(e => exItem(e, t)).join('')}</ol><button class="exadd" data-a="exNew"><span class="st">${ic('plus')}</span><span>Pridėti pratimą</span></button></div>`;
-  const oe = ui.open && exOf(ui.open);
-  h += `<aside class="side">${oe ? exDetail(grpOf(oe.id), true) : ''}</aside></div>`;
-  return h;
+  return h + '</div>';
 }
 function exItem(e, t) {
   const l = logOn(e.id, t), open = ui.open === e.id, tg = target(e, t), v = l && versus(l);
@@ -140,38 +135,46 @@ function editDayView(day) {
   const arc = (S.cfg.archive || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'lt'));
   return `<section class="edc"><ol class="edl">${day.ex.map((e, i) => `<li><span class="nm">${esc(e.name)}</span><button class="ib s" data-a="mv" data-d="${e.id}" data-s="-1" ${i ? '' : 'disabled'} aria-label="Aukštyn">${ic('up')}</button><button class="ib s" data-a="mv" data-d="${e.id}" data-s="1" ${i < day.ex.length - 1 ? '' : 'disabled'} aria-label="Žemyn">${ic('down')}</button><button class="ib s" data-a="exEdit" data-d="${e.id}" aria-label="Keisti">${ic('edit')}</button><button class="ib s" data-a="exDel" data-d="${e.id}" aria-label="Išimti iš programos">${ic('x')}</button></li>`).join('')}</ol>
     <div class="cta">${btn('exNew', 'Pridėti pratimą', { c: 'pri', i: 'plus' })}</div></section>
-    <section><h3>Diena</h3><label class="fl">Pavadinimas<input class="in" id="day-name" data-dayname="${day.id}" value="${esc(day.name)}" maxlength="24"></label><div class="rowb">${btn('dayNew', 'Nauja diena', { c: 'sec', i: 'plus' })}${S.cfg.days.length > 1 ? btn('dayDel', 'Ištrinti šią dieną', { c: 'gh', d: day.id }) : ''}</div><p class="mut">Ištrynus dieną ar pratimą, visa istorija lieka prie jėgos grafikų.</p></section>
+    <section><h3>Diena</h3><label class="fl">Pavadinimas<input class="in" id="day-name" data-dayname="${day.id}" value="${esc(day.name)}" maxlength="24"></label><div class="rowb">${btn('dayNew', 'Nauja diena', { c: 'sec', i: 'plus' })}${S.cfg.days.length > 1 ? btn('dayDel', 'Ištrinti šią dieną', { c: 'gh', d: day.id }) : ''}</div><p class="mut">Ištrynus dieną ar pratimą, visa istorija lieka Progrese, prie pratimų.</p></section>
     ${arc.length ? `<section><h3>Išimti pratimai</h3><ul class="arc">${arc.map(e => `<li><span>${esc(e.name)}</span>${btn('exBack', 'Grąžinti', { c: 'sm', d: e.id })}</li>`).join('')}</ul></section>` : ''}`;
 }
 const yr = a => a.some(x => !thisYear(x.t)) ? ' y' : '';
 const empty = (t, b = '') => `<div class="empty card"><p>${t}</p>${b}</div>`;
 
-/* ---------- Progresas: bendra apžvalga ir kūnas. Kiekvieno sporto grafikai yra jo paties skiltyje ---------- */
-const SECS = [['all', 'Apžvalga'], ['body', 'Kūnas']];
+/* ---------- Progresas: čia visi grafikai ir rekordai. Sportų skiltyse tik įrašoma ---------- */
+const SECS = [['all', 'Apžvalga', 'all'], ['ex', 'Pratimai', 'gym'], ['spd', 'Greičiai', 'spd'], ['w', 'Svoris', 'scale'], ['m', 'Apimtys', 'tape']];
 const RANGES = [[91, '3 mėn.'], [182, '6 mėn.'], [365, 'Metai'], [0, 'Viskas']];
 const rangeOf = s => ui.range[s] ?? { gym: 91, run: 365, ride: 365, swim: 365, body: 365 }[s];
 const since = s => rangeOf(s) ? Date.now() - rangeOf(s) * DAY : 0;
 const rangeBar = s => `<div class="rng" role="group" aria-label="Laikotarpis">${RANGES.map(([d, n]) => `<button data-a="range" data-d="${d}" data-f="${s}" aria-pressed="${rangeOf(s) === d}">${n}</button>`).join('')}</div>`;
 function viewProg() {
-  if (!SECS.some(s => s[0] === ui.sec)) ui.sec = 'all';
-  const now = Date.now(), ws = weekStats(week0(now)), tot = ws.gym + SPK.reduce((a, k) => a + ws[k].n, 0), body = ui.sec === 'body', [a, b] = body ? bodyHead() : [tot ? `Šią savaitę ${cnt(tot, 'treniruotė', 'treniruotės', 'treniruočių')}.` : 'Nauja savaitė.', yearTxt()];
-  const h = head(a, b, `${cap(WD[new Date(now).getDay()])}, ${fd(now)}`, `${syncDot()}<button class="ib gl" data-a="addAny" aria-label="Įrašyti">${ic('plus')}</button><button class="ib gl" data-a="tab" data-d="chat" aria-label="Klausti Claude">${ic('chat')}</button><button class="ib gl" data-a="settings" aria-label="Nustatymai">${ic('gear')}</button>`) + `<div class="chips" role="group" aria-label="Skiltis">${SECS.map(([k, n]) => `<button data-a="sec" data-d="${k}" aria-pressed="${ui.sec === k}">${n}</button>`).join('')}</div>`;
-  if (body) return h + secBody();
-  const L = look(), def = isWide() ? ['week', 'sports', 'sea', 'yr', 'body', 'miss'] : ['week', 'sports', 'miss', 'sea', 'yr', 'body'], ord = [...L.order.filter(k => def.includes(k)), ...def.filter(k => !L.order.includes(k))].filter(k => !L.hide.includes(k));
-  return h + `<div class="ov">${ord.map(k => HOME[k]()).join('')}</div>`;
+  if (!SECS.some(s => s[0] === ui.sec)) ui.sec = { body: 'w', gym: 'ex', run: 'spd', ride: 'spd', swim: 'spd' }[ui.sec] || 'all';
+  const [a, b] = PTIT[ui.sec]();
+  return `<header class="hd"><div><p>Progresas</p></div><div class="act">${syncDot()}<button class="ib gl" data-a="tab" data-d="chat" aria-label="Klausti Claude">${ic('chat')}</button><button class="ib gl" data-a="settings" aria-label="Nustatymai">${ic('gear')}</button></div></header>
+    <div class="pnav" role="group" aria-label="Ką rodyti">${SECS.map(([k, n, i]) => `<button data-a="sec" data-d="${k}" aria-pressed="${ui.sec === k}">${ic(i)}<span>${n}</span></button>`).join('')}</div>
+    <h1 class="ptit">${a}${b ? ` <span class="ac">${b}</span>` : ''}</h1>` + { all: secAll, ex: secGym, spd: secSpeed, w: secWeight, m: secMeas }[ui.sec]();
 }
+// kiekvienos skilties antraštė iškart atsako, kaip sekasi
+const PTIT = {
+  all() { const ws = weekStats(week0(Date.now())), n = ws.gym + SPK.reduce((a, k) => a + ws[k].n, 0); return [n ? `Šią savaitę ${cnt(n, 'treniruotė', 'treniruotės', 'treniruočių')}.` : 'Nauja savaitė.', yearTxt()]; },
+  ex() { const T = trends(rangeOf('gym')).filter(x => x.g.live), u = T.filter(x => x.tr.dir > 0).length, d = T.filter(x => x.tr.dir < 0).length; return T.length ? [`${cnt(u, 'pratimas auga', 'pratimai auga', 'pratimų auga')}.`, d ? `${cnt(d, 'pratimas krenta', 'pratimai krenta', 'pratimų krenta')}.` : 'Nė vienas nekrenta.'] : ['Pratimai.', 'Kryptis matysis po kelių treniruočių.']; },
+  spd() { const k = spSel(), t = speedTrend(k), w = { run: ['Bėgi greičiau.', 'Bėgi lėčiau.', 'Bėgi panašiai.'], ride: ['Važiuoji greičiau.', 'Važiuoji lėčiau.', 'Važiuoji panašiai.'], swim: ['Plauki greičiau.', 'Plauki lėčiau.', 'Plauki panašiai.'] }[k]; return t ? [w[t.dir > 0 ? 0 : t.dir < 0 ? 1 : 2], t.dir ? `Buvo ${paceF(k, t.a)}, dabar ${paceF(k, t.b)} ${paceU[k]}.` : `Vidutiniškai ${paceF(k, t.b)} ${paceU[k]}.`] : [SP[k].name + '.', model()[k].length ? '' : 'Dar nėra įrašų.']; },
+  w() { const W = model().weight, l = W[W.length - 1], f = W.filter(x => x.t >= since('body'))[0], d = l && f && f !== l ? l.kg - f.kg : null; return l ? [d == null || Math.abs(d) < .3 ? 'Svoris laikosi.' : d > 0 ? 'Svoris kyla.' : 'Svoris krenta.', d ? `${d > 0 ? '+' : '−'}${lt(Math.abs(d))}\u00a0kg nuo ${fd(f.t).replace(/ d\.$/, '')}\u00a0d.` : ''] : ['Svoris.', 'Dar nėra įrašų.']; },
+  m() { const D = S.cfg.keys.map(k => [k.name, measDiff(k.id)]).filter(x => x[1]), t = D.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]; return !model().meas.length ? ['Apimtys.', 'Dar nėra matavimų.'] : t ? [`${esc(t[0])} ${t[1] > 0 ? '+' : '−'}${lt(Math.abs(t[1]))} cm.`, 'Didžiausias pokytis ' + spanTxt('body') + '.'] : ['Apimtys.', 'Pokytis matysis po kito matavimo.']; }
+};
 function yearTxt() { const m = model(), y = new Date().getFullYear(), n = new Set(m.gym.filter(l => new Date(l.t).getFullYear() === y).map(l => day0(l.t))).size + m.cardio.filter(c => new Date(c.t).getFullYear() === y).length; return `Per metus ${n}.`; }
-function bodyHead() { const W = model().weight, l = W[W.length - 1], f = W.filter(x => x.t >= since('body'))[0], d = l && f && f !== l ? l.kg - f.kg : null; return l ? [`${lt(l.kg)} kg.`, d ? `${d > 0 ? '+' : '−'}${lt(Math.abs(d))} kg nuo ${fd(f.t).replace(/ d\.$/, '')} d.` : ''] : ['Kūnas.', 'Dar nėra įrašų.']; }
-/* Vieno sporto skiltis: startas, savaitė, grafikai, rekordai, visi įrašai */
+function secAll() {
+  const L = look(), def = isWide() ? ['week', 'sports', 'sea', 'yr', 'miss'] : ['week', 'sports', 'miss', 'yr', 'sea'], ord = [...L.order.filter(k => def.includes(k)), ...def.filter(k => !L.order.includes(k))].filter(k => !L.hide.includes(k));
+  return `<div class="ov">${ord.map(k => HOME[k]()).join('')}</div>`;
+}
+/* ---------- Plaukimas, bėgimas, dviratis: tik pradėti, įrašyti ir pataisyti ---------- */
 function viewSport(k) {
-  const w = weekStats(week0(Date.now()))[k], l = model()[k].slice(-1)[0], g = S.cfg.goals[k];
-  return head(`${lt(w.km, w.km % 1 ? 1 : 0)}${g ? ' iš ' + lt(g) : ''} km šią savaitę.`, l ? `Paskutinį kartą ${ago(l.t).replace(/\.$/, '')}.` : '', SP[k].name) + secCardio(k);
+  const all = model()[k], l = all[all.length - 1], run = k === 'run', swim = k === 'swim', gps = OWN && !swim && matchMedia('(pointer:coarse)').matches, add = { run: 'Įrašyti bėgimą', ride: 'Įrašyti važiavimą', swim: 'Įrašyti plaukimą' }[k];
+  let h = head(SP[k].name + '.', l ? `Paskutinį kartą ${ago(l.t).replace(/\.$/, '')}.` : '') + `<div class="rowb rgps ${k}">${gps ? btn('recOpen', recOn() ? 'Grįžti į treniruotę' : run ? 'Pradėti bėgimą' : 'Pradėti važiavimą', { c: 'pri', i: 'play', d: k }) : btn('cardio', add, { c: 'pri', i: 'plus', d: k })}</div><div class="rowb">${gps ? btn('cardio', 'Įrašyti ranka', { i: 'plus', d: k }) : ''}${btn('importOpen', 'Įkelti iš Strava', { i: 'file' })}</div>`;
+  const n = ui.more === k ? all.length : 6, R = all.slice().reverse().slice(0, n);
+  return h + card('rec5', { run: 'Bėgimai', ride: 'Važiavimai', swim: 'Plaukimai' }[k], all.length ? btn('prg', 'Progresas', { c: 'xs', i: 'prog', d: k }) : '', all.length ? cardioList(k, R) + (all.length > n ? btn('more', `Rodyti visus ${all.length}`, { c: 'gh', d: k }) : '') : `<p class="mut">Dar nėra nė vieno įrašo.</p>`);
 }
-/* Salė: jėga, rekordai ir paskutinė treniruotė */
-function viewStrength() {
-  const T = trends(rangeOf('gym')).filter(x => x.g.live), u = T.filter(x => x.tr.dir > 0).length, d = T.filter(x => x.tr.dir < 0).length;
-  return head(T.length ? `${cnt(u, 'pratimas auga', 'pratimai auga', 'pratimų auga')}.` : 'Jėga.', T.length ? d ? `${cnt(d, 'pratimas krenta', 'pratimai krenta', 'pratimų krenta')}.` : 'Nė vienas nekrenta.' : '', 'Salė, jėga', `<button class="datebtn gl" data-a="gv" data-d="">${ic('back')}<span>Treniruotė</span></button>`) + (ui.exd && !isWide() ? '' : HOME.last()) + secGym();
-}
+const cardioList = (k, R) => `<ul class="hist${yr(R)}">${R.map(c => `<li><button data-a="cardioEdit" data-d="${c.k}"><span class="dt">${fdS(c.t)}</span><span class="ss"><span class="nb">${kmF(k, c.dist)}</span> · <span class="nb">${hms(c.sec)}</span>${c.kind || c.note || c.desc ? `<em>${esc([c.kind, c.note || c.desc].filter(Boolean).join('. '))}</em>` : ''}</span><b class="pp">${paceTxt(c)}</b></button></li>`).join('')}</ul>`;
 const spanTxt = s => ({ 91: 'per 3 mėnesius', 182: 'per 6 mėnesius', 365: 'per metus', 0: 'iš viso' })[rangeOf(s)];
 function trends(days) {
   const from = days ? Date.now() - days * DAY : 0;
@@ -187,21 +190,29 @@ function kmMonths(sport, n) {
 }
 function weightChart(W, h) { return chart((el, w) => lineChart(el, w, { pts: W.map(x => ({ t: x.t, y: x.kg, big: lt(x.kg) + ' kg', small: fd(x.t) + (x.note ? ', ' + x.note : '') })), f: v => lt(v), col: 'var(--body)', gap: 120, h, label: 'Kūno svoris' })); }
 
-/* Jėga */
+/* Pratimai: paspaudus grafikas išsiskleidžia čia pat, kitas tuo metu susiglaudžia */
 function secGym() {
-  const from = since('gym'), m = model();
-  const G = [...m.groups.values()].filter(g => g.logs.length), T = new Map(G.map(g => [g, trend(g, from)]));
-  let h = rangeBar('gym');
-  const sel = ui.exd && m.groups.get(ui.exd);
-  if (sel && !isWide()) return `<button class="lk bk gl" data-a="exd" data-d="">${ic('back')}Visi pratimai</button>${rangeBar('gym')}${exDetail(sel)}`;
-  const row = g => { const t = T.get(g), l = g.logs[g.logs.length - 1], b = bestSet(l, g.ex); return `<li><button data-a="exd" data-d="${esc(g.id)}" ${sel === g ? 'aria-current="true"' : ''}><span class="n2"><b>${esc(g.name)}</b><em>${setTxt(b[0], b[1], g.ex)}, ${ago(l.t)}</em></span>${spark(t ? t.pts : [], 'var(--gym)')}<span class="pc">${t ? arrow(t.dir) + (Math.abs(t.pct) < .5 ? '0' : (t.pct > 0 ? '+' : '−') + lt(Math.abs(t.pct), 0)) + ' %' : '<span class="mut">–</span>'}</span></button></li>`; };
-  let list = `<section>${weeksChart(from)}</section>`;
-  const seen = new Set(); S.cfg.days.forEach(d => { const gs = d.ex.map(e => m.groupOf.get(e.id)).filter(g => g.logs.length && !seen.has(g) && seen.add(g)); if (gs.length) list += `<section><h3>${esc(d.name)}</h3><ul class="exs">${gs.map(row).join('')}</ul></section>`; });
-  const old = G.filter(g => !g.live).sort((a, b) => b.logs[b.logs.length - 1].t - a.logs[a.logs.length - 1].t);
-  if (old.length) list += `<details ${ui.oldOpen ? 'open' : ''} data-det="oldOpen"><summary>Ankstesni pratimai (${old.length})</summary><ul class="exs">${old.map(row).join('')}</ul></details>`;
-  if (!isWide()) return h + list;
-  const g0 = sel || G.filter(g => g.live).sort((a, b) => b.logs.length - a.logs.length)[0];
-  return h + `<div class="md"><div>${list}</div><aside class="side">${g0 ? exDetail(g0) : ''}</aside></div>`;
+  const from = since('gym'), m = model(), G = [...m.groups.values()].filter(g => g.logs.length), T = new Map(G.map(g => [g, trend(g, from)]));
+  if (!G.length) return empty('Čia matysi kiekvieno pratimo progresą. Pirmą setą įrašyk Salėje.', btn('tab', 'Atidaryti Salę', { c: 'pri', d: 'gym' }));
+  const old = G.filter(g => !g.live).sort((a, b) => b.logs[b.logs.length - 1].t - a.logs[a.logs.length - 1].t), days = S.cfg.days.filter(d => d.ex.some(e => m.groupOf.get(e.id).logs.length));
+  if (ui.pd && ui.pd !== 'old' && !days.some(d => d.id === ui.pd) || ui.pd === 'old' && !old.length) ui.pd = '';
+  const sel = ui.exd && m.groups.get(ui.exd), wide = isWide();
+  const row = g => { const t = T.get(g), l = g.logs[g.logs.length - 1], b = bestSet(l, g.ex), on = sel === g; return `<li class="${on && !wide ? 'on' : ''}" ${on ? 'id="xsel"' : ''}><button data-a="exd" data-d="${esc(g.id)}" ${wide ? on ? 'aria-current="true"' : '' : `aria-expanded="${on}"`}><span class="n2"><b>${esc(g.name)}</b><em>${setTxt(b[0], b[1], g.ex)}, ${agoS(l.t)}</em></span>${spark(t ? t.pts : [], 'var(--gym)')}<span class="pc">${t ? arrow(t.dir) + (Math.abs(t.pct) < .5 ? '0' : (t.pct > 0 ? '+' : '−') + lt(Math.abs(t.pct), 0)) + ' %' : '<span class="mut">–</span>'}</span></button>${on && !wide ? `<div class="xd">${exDetail(g)}</div>` : ''}</li>`; };
+  const chips = `<div class="chips" role="group" aria-label="Kurios dienos pratimai">${[['', 'Visi'], ...days.map(d => [d.id, esc(d.name)]), ...(old.length ? [['old', 'Ankstesni']] : [])].map(([k, n]) => `<button data-a="pd" data-d="${k}" aria-pressed="${(ui.pd || '') === k}">${n}</button>`).join('')}</div>`;
+  const seen = new Set(), blk = (n, gs) => gs.length ? `<section><h3>${n}</h3><ul class="exs">${gs.map(row).join('')}</ul></section>` : ''; let list = '';
+  if (ui.pd === 'old') list = blk('Ankstesni pratimai', old);
+  else days.filter(d => !ui.pd || d.id === ui.pd).forEach(d => { list += blk(esc(d.name), d.ex.map(e => m.groupOf.get(e.id)).filter(g => g.logs.length && !seen.has(g) && seen.add(g))); });
+  const tail = ui.pd ? '' : `${HOME.last()}<div class="grid2"><section>${weeksChart(from)}</section><section>${tonsChart(from)}</section></div>`;
+  if (!wide) return chips + rangeBar('gym') + list + tail;
+  const g0 = sel || (ui.pd === 'old' ? old[0] : (days.find(d => !ui.pd || d.id === ui.pd) || days[0]).ex.map(e => m.groupOf.get(e.id)).find(g => g.logs.length));
+  return `<div class="ctl">${chips}${rangeBar('gym')}</div><div class="md"><div>${list}</div><aside class="side">${g0 ? exDetail(g0) : ''}</aside></div>${tail}`;
+}
+// kiek kilogramų iš viso pakelta: svoris × kartai, visi setai
+function tonsChart(from) {
+  const now = Date.now(), g = model().gym, first = g.length ? g[0].t : now, a0 = Math.max(from, first), mon = !from || now - a0 > 200 * DAY, bars = [], sum = (a, b) => g.filter(l => l.t >= a && l.t < b).reduce((q, l) => q + volume(l, exOf(l.ex) || {}), 0) / 1000, f = v => lt(v, v < 10 && v % 1 ? 1 : 0); let pm = -1;
+  if (mon) { const n = Math.min(36, Math.round((now - a0) / (30.4 * DAY)) + 1), d = new Date(); for (let i = n - 1; i >= 0; i--) { const a = new Date(d.getFullYear(), d.getMonth() - i, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 1), v = sum(a.getTime(), b.getTime()); bars.push({ v, tick: a.getMonth() ? MONS[a.getMonth()] : String(a.getFullYear()), big: f(v) + ' t', small: cap(MONN[a.getMonth()]) + ' ' + a.getFullYear() }); } }
+  else for (let i = Math.min(27, Math.ceil((now - a0) / (7 * DAY))); i >= 0; i--) { const w = addDays(week0(now), -7 * i), v = sum(w, addDays(w, 7)), mo = new Date(w).getMonth(); bars.push({ v, tick: mo !== pm ? MONS[mo] : '', big: f(v) + ' t', small: i ? fdS(w) + ' – ' + fdS(addDays(w, 6)) : 'ši savaitė' }); pm = mo; }
+  return `<h3>Pakelta per ${mon ? 'mėnesį' : 'savaitę'}, tonomis</h3>` + chart((el, W) => barChart(el, W, { bars, f, col: 'var(--gym2)', h: 150, label: 'Pakelta tonomis' })) + '<p class="how">Svoris × kartai, visi pratimai ir setai kartu.</p>';
 }
 function weeksChart(from) {
   const now = Date.now(), g = model().gym, first = g.length ? g[0].t : now, bars = [], nW = Math.min(isWide() ? 53 : 27, Math.ceil((now - Math.max(from, first)) / (7 * DAY)) + 1);
@@ -214,8 +225,8 @@ function weeksChart(from) {
   }
   return `<h3>Treniruotės salėje per ${months ? 'mėnesį' : 'savaitę'}</h3>` + chart((el, W) => barChart(el, W, { bars, f: v => String(v), whole: true, goal: months ? null : S.cfg.goals.gym, col: 'var(--gym)', h: 150, label: 'Treniruotės salėje' }));
 }
-function exDetail(g, compact) {
-  const e = g.ex, from = compact ? Date.now() - 182 * DAY : since('gym');
+function exDetail(g) {
+  const e = g.ex, from = since('gym');
   if (!g.logs.length) return `<section><h2>${esc(g.name)}</h2><p class="mut">Dar nėra įrašų.</p></section>`;
   const last = g.logs[g.logs.length - 1], rc = record(g), t = trend(g, from), tg = target(e, Date.now() + DAY), b = bestSet(last, e), rb = rc && bestSet(rc, e);
   let L = g.logs.filter(l => l.t >= from), note = ''; if (!L.length) { L = g.logs; note = '<p class="mut">Šiuo laikotarpiu įrašų nėra, todėl rodoma visa istorija.</p>'; }
@@ -226,38 +237,41 @@ function exDetail(g, compact) {
     h += `<h3>Jėga${t ? `: ${t.dir > 0 ? 'auga' : t.dir < 0 ? 'krenta' : 'stovi vietoje'}, ${(t.pct >= 0 ? '+' : '−') + lt(Math.abs(t.pct), 0)} %` : ''}</h3>` +
       chart((el, W) => lineChart(el, W, { pts: P.map(x => { const q = bestSet(x.l, e); return { t: x.l.t, y: x.s, big: setTxt(q[0], q[1], e).replace(/\u00a0/g, ' '), small: fd(x.l.t) + ' Prilygsta ' + lt(x.s, 0) + ' kg × 1' + (e.bw ? ' su kūno svoriu' : '') }; }), f: v => lt(v, 0), col: 'var(--gym)', mark: mk, gap: 60, cut: seg, label: 'Jėga: ' + g.name })) +
       `<p class="how">Ašyje: kiek kg pakeltum vieną kartą, apskaičiuota iš geriausio seto (4–20 kartų). Todėl <span class="nb">100 × 10</span> ir <span class="nb">110 × 7</span> galima palyginti.${seg && seg >= L[0].t ? ` ${cap(fd(seg))} svoris staiga pasikeitė, greičiausiai dėl kito treniruoklio, todėl pokytis ir rekordas skaičiuojami nuo tada.` : ''}</p>`;
-    if (!compact) {
+    {
       const V = L.slice(-24).map(l => ({ v: volume(l, e), tick: MONS[new Date(l.t).getMonth()], l })); let pm = ''; V.forEach(x => { if (x.tick === pm) x.tick = ''; else pm = x.tick; });
       h += `<h3>Apimtis per treniruotę</h3>` + chart((el, W) => barChart(el, W, { bars: V.map(x => ({ v: x.v, tick: x.tick, big: int(x.v) + ' kg', small: fd(x.l.t) + ' ' + cnt(x.l.sets.length, 'setas', 'setai', 'setų') })), f: v => int(v), col: 'var(--gym2)', h: 150, label: 'Apimtis' })) + `<p class="how">Svoris × kartai, visi setai kartu${V.length < L.length ? '. Paskutinės 24 treniruotės' : ''}.</p>`;
     }
   } else h += '<p class="mut">Grafikui reikia bent dviejų treniruočių.</p>';
-  const all = L.slice().reverse(), n = ui.more === g.id ? all.length : compact ? 6 : 10;
+  const all = L.slice().reverse(), n = ui.more === g.id ? all.length : isWide() ? 10 : 5;
   h += `<h3>Treniruotės</h3><ul class="hist${yr(all.slice(0, n))}">${all.slice(0, n).map(l => { const c = l.note || l.sets.map((s, i) => s[2] ? `${i + 1}: ${s[2]}` : '').filter(Boolean).join('; '); const v = versus(l); return `<li><button data-a="log" data-d="${l.k}"><span class="dt">${fdS(l.t)}</span><span class="ss">${setsHtml(l, e)}${c ? `<em>${esc(c)}</em>` : ''}</span>${v ? arrow(v.dir) : ''}</button></li>`; }).join('')}</ul>`;
   if (all.length > n) h += btn('more', `Rodyti visas ${all.length}`, { c: 'gh', d: g.id });
-  if (!compact) h += btn('askEx', 'Paklausti Claude apie šį pratimą', { c: 'gh', i: 'chat', d: g.id });
+  h += btn('askEx', 'Paklausti Claude apie šį pratimą', { c: 'gh', i: 'chat', d: g.id });
   return h + '</section>';
 }
 
-/* Plaukimas, bėgimas ir dviratis */
-function secCardio(sport) {
-  const s = SP[sport], all = model()[sport], from = since(sport), L = all.filter(c => c.t >= from), run = sport === 'run', swim = sport === 'swim', ADD = { run: 'Įrašyti bėgimą', ride: 'Įrašyti važiavimą', swim: 'Įrašyti plaukimą' }[sport];
-  const gps = OWN && !swim && matchMedia('(pointer:coarse)').matches; let h = `${gps ? `<div class="rowb rgps ${sport}">${btn('recOpen', recOn() ? 'Grįžti į treniruotę' : run ? 'Pradėti bėgimą' : 'Pradėti važiavimą', { c: 'pri', i: 'play', d: sport })}</div>` : ''}<div class="rowb">${btn('cardio', gps ? 'Įrašyti ranka' : ADD, { c: gps ? 'sec' : 'pri', i: 'plus', d: sport })}${btn('importOpen', gps ? 'Iš Strava' : 'Įkelti iš Strava', { c: 'sec', i: 'file' })}</div>${rangeBar(sport)}`;
-  if (!all.length) return h.replace(rangeBar(sport), '') + empty(swim ? 'Dar nėra nė vieno plaukimo. Įrašyk pirmą arba įkelk iš Strava.' : 'Dar nėra nė vieno įrašo.');
+/* Greičiai: vienas sportas vienu metu, pirma greitis, tada rekordai ir kilometrai */
+const spSel = () => SP[ui.sp] ? ui.sp : 'run';
+const paceTrendOf = L => { const n = Math.max(1, Math.floor(L.length / 3)), mean = a => a.reduce((q, c) => q + pace(c), 0) / a.length; return [mean(L.slice(0, n)), mean(L.slice(-n))]; };
+function speedTrend(k) {
+  const Q = model()[k].filter(c => c.t >= since(k) && c.dist >= SP[k].min); if (Q.length < 2) return null;
+  const [a, b] = paceTrendOf(Q), d = b - a, lim = { run: 3, ride: .3, swim: 1 }[k]; return { a, b, dir: Math.abs(d) <= lim ? 0 : (k === 'ride' ? d > 0 : d < 0) ? 1 : -1 };
+}
+function secSpeed() {
+  const sport = spSel(), s = SP[sport], all = model()[sport], from = since(sport), L = all.filter(c => c.t >= from), run = sport === 'run', swim = sport === 'swim', slow = sport !== 'ride';
+  const h0 = `<div class="ctl"><div class="rng sps3" role="group" aria-label="Sportas">${['run', 'ride', 'swim'].map(k => `<button data-a="spk" data-d="${k}" class="${k}" aria-pressed="${k === sport}">${ic(k)}${SP[k].name}</button>`).join('')}</div>`;
+  if (!all.length) return h0 + '</div>' + empty({ run: 'Dar nėra nė vieno bėgimo.', ride: 'Dar nėra nė vieno važiavimo.', swim: 'Dar nėra nė vieno plaukimo.' }[sport], btn('tab', 'Įrašyti pirmą', { c: 'pri', d: sport }));
+  let h = h0 + rangeBar(sport) + '</div>';
   if (!L.length) return h + empty(`Šiuo laikotarpiu įrašų nėra. Paskutinis: ${fd(all[all.length - 1].t)}`);
-  const km = L.reduce((a, c) => a + c.dist, 0), sec = L.reduce((a, c) => a + c.sec, 0), lg = L.reduce((b, c) => c.dist > b.dist ? c : b);
-  h += `<div class="big3 four"><div><b>${swim ? lt(km, 1) : int(km)}<i>km</i></b><span>${cnt(L.length, s.one, s.few, s.many)}</span></div><div><b>${paceF(sport, pace({ sport, dist: km, sec }))}<i>${paceU[sport]}</i></b><span>vid. ${sport === 'ride' ? 'greitis' : 'tempas'}</span></div><div><b>${swim ? int(lg.dist * 1000) : lt(lg.dist, 1)}<i>${swim ? 'm' : 'km'}</i></b><span>ilgiausias, ${fdS(lg.t)}</span></div><div><b>${sec < 7200 ? int(sec / 60) : int(sec / 3600)}<i>${sec < 7200 ? 'min' : 'h'}</i></b><span>iš viso laiko</span></div></div><div class="grid2">`;
-  h += `<section>${kmChart(sport, L, from)}</section>`;
-  const Q = L.filter(c => c.dist >= s.min);
+  const Q = L.filter(c => c.dist >= s.min), km = L.reduce((a, c) => a + c.dist, 0), sec = L.reduce((a, c) => a + c.sec, 0), lg = L.reduce((b, c) => c.dist > b.dist ? c : b);
+  h += '<div class="grid2">';
   if (Q.length > 1) {
     const avg = Q.map((c, i) => { const w = Q.slice(Math.max(0, i - 2), i + 3).map(pace).sort((a, b) => a - b); return w[Math.floor(w.length / 2)]; });
-    const n = Math.max(1, Math.floor(Q.length / 3)), mean = a => a.reduce((q, c) => q + pace(c), 0) / a.length, a = mean(Q.slice(0, n)), b = mean(Q.slice(-n)), d = b - a;
-    const slow = sport !== 'ride', better = slow ? d < (run ? -3 : -1) : d > .3, worse = slow ? d > (run ? 3 : 1) : d < -.3;
-    h += `<section><h3>${{ run: 'Ar bėgu greičiau?', ride: 'Ar važiuoju greičiau?', swim: 'Ar plaukiu greičiau?' }[sport]} ${better ? 'Taip' : worse ? 'Kol kas ne' : 'Panašiai'}</h3><p class="mut">Laikotarpio pradžioje vidutiniškai ${paceF(sport, a)}, pabaigoje ${paceF(sport, b)} ${paceU[sport]}.</p>` + chart((el, W) => lineChart(el, W, { pts: Q.map(c => ({ t: c.t, y: pace(c), big: paceF(sport, pace(c)) + ' ' + paceU[sport], small: fd(c.t) + ' ' + kmF(sport, c.dist) })), avg, f: v => paceF(sport, v).replace(/,0$/, ''), pace: slow, inv: slow, pad: run ? 5 : swim ? 2 : .5, gap: 75, col: s.col, label: { run: 'Bėgimo tempas', ride: 'Dviračio greitis', swim: 'Plaukimo tempas' }[sport] })) + `<p class="how">Taškas yra vienas ${s.one} (nuo ${swim ? s.min * 1000 + ' m' : s.min + ' km'}). Linija rodo tendenciją: kuo aukščiau, tuo greičiau.</p></section>`;
+    h += `<section><h3>${{ run: 'Bėgimo tempas', ride: 'Dviračio greitis', swim: 'Plaukimo tempas' }[sport]}</h3>` + chart((el, W) => lineChart(el, W, { pts: Q.map(c => ({ t: c.t, y: pace(c), big: paceF(sport, pace(c)) + ' ' + paceU[sport], small: fd(c.t) + ' ' + kmF(sport, c.dist) })), avg, f: v => paceF(sport, v).replace(/,0$/, ''), pace: slow, inv: slow, pad: run ? 5 : swim ? 2 : .5, gap: 75, col: s.col, label: { run: 'Bėgimo tempas', ride: 'Dviračio greitis', swim: 'Plaukimo tempas' }[sport] })) + `<p class="how">Taškas yra vienas ${s.one} (nuo ${swim ? s.min * 1000 + ' m' : s.min + ' km'}). Kuo linija aukščiau, tuo greičiau.</p></section>`;
   }
-  h += `</div><div class="grid2"><section><h3>Rekordai</h3><ul class="pbs">${s.bests.map(k => { const f = all.filter(c => c.dist >= k); const b = f.length && f.reduce((q, c) => (sport !== 'ride' ? pace(c) < pace(q) : pace(c) > pace(q)) ? c : q); return `<li>${b ? `<button data-a="cardioEdit" data-d="${b.k}"><span>${swim ? int(k * 1000) + ' m' : k + ' km'} ir daugiau</span><b>${paceTxt(b)}</b><em>${kmF(sport, b.dist)} per ${hms(b.sec)}, ${fdS(b.t)}</em></button>` : `<div><span>${swim ? int(k * 1000) + ' m' : k + ' km'} ir daugiau</span><b>–</b><em>dar nebuvo</em></div>`}</li>`; }).join('')}</ul></section>`;
-  const R = L.slice().reverse(), n = ui.more === sport ? R.length : 10;
-  h += `<section><h3>${{ run: 'Visi bėgimai', ride: 'Visi važiavimai', swim: 'Visi plaukimai' }[sport]}</h3><ul class="hist${yr(R.slice(0, n))}">${R.slice(0, n).map(c => `<li><button data-a="cardioEdit" data-d="${c.k}"><span class="dt">${fdS(c.t)}</span><span class="ss"><span class="nb">${kmF(sport, c.dist)}</span> · <span class="nb">${hms(c.sec)}</span>${c.kind || c.note || c.desc ? `<em>${esc([c.kind, c.note || c.desc].filter(Boolean).join('. '))}</em>` : ''}</span><b class="pp">${paceTxt(c)}</b></button></li>`).join('')}</ul>${R.length > n ? btn('more', `Rodyti visus ${R.length}`, { c: 'gh', d: sport }) : ''}</section></div>`;
-  return h;
+  h += `<section><h3>Rekordai</h3><ul class="pbs">${s.bests.map(k => { const f = all.filter(c => c.dist >= k), b = f.length && f.reduce((q, c) => (slow ? pace(c) < pace(q) : pace(c) > pace(q)) ? c : q), nm = (swim ? int(k * 1000) + ' m' : k + ' km') + ' ir daugiau'; return `<li>${b ? `<button data-a="cardioEdit" data-d="${b.k}"><span>${nm}</span><b>${paceTxt(b)}</b><em>${kmF(sport, b.dist)} per ${hms(b.sec)}, ${fdS(b.t)}</em></button>` : `<div><span>${nm}</span><b>–</b><em>dar nebuvo</em></div>`}</li>`; }).join('')}</ul></section>`;
+  h += `<section><h3>Iš viso ${spanTxt(sport)}</h3><div class="big3 four"><div><b>${swim ? lt(km, 1) : int(km)}<i>km</i></b><span>${cnt(L.length, s.one, s.few, s.many)}</span></div><div><b>${paceF(sport, pace({ sport, dist: km, sec }))}<i>${paceU[sport]}</i></b><span>vid. ${sport === 'ride' ? 'greitis' : 'tempas'}</span></div><div><b>${swim ? int(lg.dist * 1000) : lt(lg.dist, 1)}<i>${swim ? 'm' : 'km'}</i></b><span>ilgiausias, ${fdS(lg.t)}</span></div><div><b>${sec < 7200 ? int(sec / 60) : int(sec / 3600)}<i>${sec < 7200 ? 'min' : 'h'}</i></b><span>iš viso laiko</span></div></div></section><section>${kmChart(sport, L, from)}</section>`;
+  const R = L.slice().reverse(), n = ui.more === sport ? R.length : 5;
+  return h + `<section class="full"><h3>${{ run: 'Visi bėgimai', ride: 'Visi važiavimai', swim: 'Visi plaukimai' }[sport]}</h3>${cardioList(sport, R.slice(0, n))}${R.length > n ? btn('more', `Rodyti visus ${R.length}`, { c: 'gh', d: sport }) : ''}</section></div>`;
 }
 function kmChart(sport, L, from) {
   const now = Date.now(), s = SP[sport], span = (now - Math.max(from, L[0].t)) / DAY;
@@ -267,20 +281,19 @@ function kmChart(sport, L, from) {
   return `<h3>Km per savaitę</h3>` + chart((el, W) => barChart(el, W, { bars, f: v => v < 10 && v % 1 ? lt(v, 1) : int(v), goal: S.cfg.goals[sport], col: s.col, label: s.name + ', km per savaitę' }));
 }
 
-/* Kūnas */
-function secBody() {
-  const m = model(), from = since('body'), W = m.weight.filter(x => x.t >= from), A = m.weight, l = A[A.length - 1], K = S.cfg.keys;
-  let h = rangeBar('body') + `<div class="rowb">${btn('weight', 'Įvesti svorį', { c: 'pri', i: 'scale' })}${btn('meas', 'Įvesti apimtis', { c: 'pri', i: 'tape' })}</div><div class="grid2"><section><h3>Kūno svoris</h3>`;
-  h += W.length > 1 ? weightChart(W) : `<p class="mut">${l ? `Paskutinis įrašas: ${lt(l.kg)} kg, ${ago(l.t)}. ` : ''}Grafikui reikia bent dviejų įrašų.</p>`;
-  h += `<ul class="hist${yr(A.slice(ui.more === 'w' ? 0 : -5))}">${A.slice().reverse().slice(0, ui.more === 'w' ? 999 : 5).map((x, i, a) => { const p = A[A.indexOf(x) - 1]; const d = p ? x.kg - p.kg : 0; return `<li><button data-a="weightEdit" data-d="${x.k}"><span class="dt">${fdS(x.t)}</span><span class="ss"><b>${lt(x.kg)} kg</b>${x.note ? `<em>${esc(x.note)}</em>` : ''}</span><span class="mut">${p ? (d > 0 ? '+' : d < 0 ? '−' : '') + lt(Math.abs(d)) : ''}</span></button></li>`; }).join('')}</ul>${A.length > 5 && ui.more !== 'w' ? btn('more', `Rodyti visus ${A.length}`, { c: 'gh', d: 'w' }) : ''}</section>`;
-  h += `<section><h3>Apimtys, cm</h3>`;
-  if (!m.meas.length) h += `<p class="mut">Pirmas matavimas bus atskaitos taškas. Programėlė primins pasimatuoti kas ${S.cfg.every.meas} d.</p><ul class="guide">${K.map(k => `<li><b>${esc(k.name)}</b><span>${esc(k.hint || '')}</span></li>`).join('')}</ul>`;
-  else {
-    const key = K.some(k => k.id === ui.mkey) ? ui.mkey : K[0].id;
-    h += `<ul class="msr">${K.map(k => { const p = m.meas.filter(x => x.vals[k.id] != null), a = p[p.length - 1], b = p.filter(x => x.t >= from)[0], d = a && b && a !== b ? a.vals[k.id] - b.vals[k.id] : null; return `<li><button data-a="mkey" data-d="${k.id}" aria-pressed="${k.id === key}"><span>${esc(k.name)}</span><b>${a ? lt(a.vals[k.id]) : '–'}</b><em>${d == null ? '' : (d > 0 ? '+' : d < 0 ? '−' : '') + lt(Math.abs(d)) + ' cm'}</em></button></li>`; }).join('')}</ul>`;
-    const pts = m.meas.filter(x => x.vals[key] != null && x.t >= from), kn = K.find(k => k.id === key).name;
-    h += pts.length > 1 ? chart((el, w) => lineChart(el, w, { pts: pts.map(x => ({ t: x.t, y: x.vals[key], big: lt(x.vals[key]) + ' cm', small: kn + ', ' + fd(x.t) })), f: v => lt(v), col: 'var(--body)', gap: 200, label: kn })) : '<p class="mut">Grafikas atsiras po antro matavimo.</p>';
-    h += `<ul class="hist">${m.meas.slice().reverse().map(x => `<li><button data-a="measEdit" data-d="${x.k}"><span class="dt">${fdS(x.t)}</span><span class="ss">${K.filter(k => x.vals[k.id] != null).map(k => `<span class="nb">${esc(k.name)} ${lt(x.vals[k.id])}</span>`).join(' · ')}</span></button></li>`).join('')}</ul>`;
-  }
-  return h + '</section></div>';
+/* Svoris */
+function secWeight() {
+  const A = model().weight, W = A.filter(x => x.t >= since('body')), l = A[A.length - 1], add = `<div class="rowb">${btn('weight', 'Įvesti svorį', { c: 'pri', i: 'plus' })}</div>`, all = ui.more === 'w';
+  if (!l) return add + empty('Pasisverk ryte, prieš valgį. Po antro įrašo čia atsiras grafikas.');
+  return `${add}${rangeBar('body')}<div class="grid2"><section><h3>Kūno svoris</h3>${W.length > 1 ? weightChart(W) : `<p class="mut">Paskutinis įrašas: ${lt(l.kg)} kg, ${ago(l.t)}. ${A.length > 1 ? 'Šiuo laikotarpiu jis vienas, rinkis ilgesnį.' : 'Grafikui reikia bent dviejų įrašų.'}</p>`}</section>
+    <section><h3>Įrašai</h3><ul class="hist${yr(A.slice(all ? 0 : -7))}">${A.slice().reverse().slice(0, all ? A.length : 7).map(x => { const p = A[A.indexOf(x) - 1], d = p ? x.kg - p.kg : 0; return `<li><button data-a="weightEdit" data-d="${x.k}"><span class="dt">${fdS(x.t)}</span><span class="ss"><b>${lt(x.kg)} kg</b>${x.note ? `<em>${esc(x.note)}</em>` : ''}</span><span class="mut">${p ? (d > 0 ? '+' : d < 0 ? '−' : '') + lt(Math.abs(d)) : ''}</span></button></li>`; }).join('')}</ul>${A.length > 7 && !all ? btn('more', `Rodyti visus ${A.length}`, { c: 'gh', d: 'w' }) : ''}</section></div>`;
+}
+/* Apimtys */
+const measDiff = id => { const p = model().meas.filter(x => x.vals[id] != null), a = p[p.length - 1], b = p.filter(x => x.t >= since('body'))[0]; return a && b && a !== b ? a.vals[id] - b.vals[id] : null; };
+function secMeas() {
+  const m = model(), from = since('body'), K = S.cfg.keys, add = `<div class="rowb">${btn('meas', 'Įvesti apimtis', { c: 'pri', i: 'plus' })}</div>`;
+  if (!m.meas.length) return add + `<section><h3>Kur matuoti</h3><ul class="guide">${K.map(k => `<li><b>${esc(k.name)}</b><span>${esc(k.hint || '')}</span></li>`).join('')}</ul><p class="how">Pirmas matavimas bus atskaitos taškas, po antro matysi, kiek kas auga. Priminsiu pasimatuoti kas ${S.cfg.every.meas}\u00a0d.</p></section>`;
+  const key = K.some(k => k.id === ui.mkey) ? ui.mkey : K[0].id, kn = K.find(k => k.id === key).name, pts = m.meas.filter(x => x.vals[key] != null && x.t >= from);
+  return `${add}${rangeBar('body')}<div class="grid2"><section><h3>${esc(kn)}, cm</h3><ul class="msr">${K.map(k => { const p = m.meas.filter(x => x.vals[k.id] != null), a = p[p.length - 1], d = measDiff(k.id); return `<li><button data-a="mkey" data-d="${k.id}" aria-pressed="${k.id === key}"><span>${esc(k.name)}</span><b>${a ? lt(a.vals[k.id]) : '–'}</b><em>${d == null ? '' : (d > 0 ? '+' : d < 0 ? '−' : '') + lt(Math.abs(d)) + ' cm'}</em></button></li>`; }).join('')}</ul>${pts.length > 1 ? chart((el, w) => lineChart(el, w, { pts: pts.map(x => ({ t: x.t, y: x.vals[key], big: lt(x.vals[key]) + ' cm', small: kn + ', ' + fd(x.t) })), f: v => lt(v), col: 'var(--body)', gap: 200, label: kn })) : '<p class="mut">Grafikas atsiras po antro matavimo.</p>'}</section>
+    <section><h3>Matavimai</h3><ul class="hist${yr(m.meas)}">${m.meas.slice().reverse().map(x => `<li><button data-a="measEdit" data-d="${x.k}"><span class="dt">${fdS(x.t)}</span><span class="ss">${K.filter(k => x.vals[k.id] != null).map(k => `<span class="nb">${esc(k.name)} ${lt(x.vals[k.id])}</span>`).join(' · ')}</span></button></li>`).join('')}</ul></section></div>`;
 }

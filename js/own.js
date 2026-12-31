@@ -51,7 +51,7 @@ async function takeData(txt) {
 
 /* ---------- pirmas atidarymas ---------- */
 const APP_ICON = 'icons/logo-192.png';
-const iosSteps = `<ol class="steps"><li>Apačioje spausk <b>Share</b> (kvadratas su rodykle į viršų). Jei jo nematai, pirma spausk <b>tris taškus</b>.</li><li>Paslink žemyn ir rinkis <b>Add to Home Screen</b>.</li><li>Viršuje spausk <b>Add</b>. Ikona atsiras šalia kitų programėlių.</li></ol>`;
+const iosSteps = `<ol class="steps"><li>Apačioje spausk <b>Share</b> (kvadratas su rodykle į viršų). Jei jo nematai, pirma spausk <b>tris taškus</b>.</li><li>Paslink žemyn ir rinkis <b>Add to Home Screen</b>.</li><li>Jei matai jungiklį <b>Open as Web App</b>, palik jį <b>įjungtą</b>. Išjungus atsidarys kaip paprastas puslapis.</li><li>Viršuje spausk <b>Add</b>. Ikona atsiras šalia kitų programėlių.</li></ol>`;
 // Messenger, Instagram ir panašių programėlių vidinė naršyklė: iš jos į telefoną įsidėti negalima
 const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|TikTok|musical_ly|Bytedance|LinkedInApp|Twitter|; wv\)/i.test(navigator.userAgent) || (/iPhone|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
 const hero = (h, t) => `<img src="${APP_ICON}" alt="" width="104" height="104"><h1>${h}</h1><p>${t}</p>`;
@@ -137,7 +137,7 @@ const claudeUrl = t => 'https://claude.ai/new?q=' + encodeURIComponent(t);
 const openOut = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 function askOut(q) { q = q.trim(); if (!q) { toast('Parašyk klausimą.'); return; } const c = fromWords(q); if (c) { confirmCard(c); return; } ui.cd = ''; if (ui.tab === 'chat') render(); openOut(claudeUrl(askText(q))); }
 function viewAsk() {
-  return head('Klausk apie savo treniruotes.', '', 'Claude', `<button class="ib gl" data-a="tab" data-d="prog" aria-label="Uždaryti">${ic('x')}</button>`) + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
+  return head('Klausk apie savo treniruotes.', '', 'Claude', `<button class="ib gl" data-a="tab" data-d="prog" aria-label="Uždaryti">${ic('x')}</button>`) + `<div class="chat"><div class="intro"><p>Klausimas atsidarys Claude kartu su tavo naujausiais skaičiais. Tau liks paspausti siųsti.</p><p>Čia gali ir įrašyti treniruotę savais žodžiais, pvz. „nubėgau 8 km per 44 min“ arba „svoris 78,4“.</p><ul>${suggest().map(q => `<li><button data-a="askq" data-d="${esc(q)}">${esc(q)}</button></li>`).join('')}<li><button data-a="modsOpen">Pakeisti programėlę</button></li></ul></div></div>
     <div class="compose"><div class="cbox"><textarea id="q" rows="1" placeholder="Klausk apie treniruotes" enterkeyhint="send" aria-label="Klausimas">${esc(ui.cd || '')}</textarea><button class="ib go" data-a="send" aria-label="Klausti Claude">${ic('send')}</button></div></div>`;
 }
 
