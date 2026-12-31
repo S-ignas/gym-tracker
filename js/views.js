@@ -63,7 +63,7 @@ const HOME = {
   },
   sea: () => seasonCard(isWide()),
   yr() {
-    const m = model(), y = new Date().getFullYear(), inY = t => new Date(t).getFullYear() === y, gd = new Set(m.gym.filter(l => inY(l.t)).map(l => day0(l.t))).size, K = SPK.map(k => { const L = m[k].filter(c => inY(c.t)); return [k, L.reduce((q, c) => q + c.dist, 0), L.length]; });
+    const m = model(), now = new Date().getFullYear(), y = !yearCount(now) && yearCount(now - 1) ? now - 1 : now, inY = t => new Date(t).getFullYear() === y, gd = new Set(m.gym.filter(l => inY(l.t)).map(l => day0(l.t))).size, K = SPK.map(k => { const L = m[k].filter(c => inY(c.t)); return [k, L.reduce((q, c) => q + c.dist, 0), L.length]; });
     return card('yr', `${y} metai`, 'Diena po dienos', `<div class="big3 four">${K.map(([k, d, n]) => `<div><i class="sw ${k}"></i><b>${k === 'swim' && d < 10 ? lt(d, d % 1 ? 1 : 0) : int(d)}<i>km</i></b><span>${cnt(n, SP[k].one, SP[k].few, SP[k].many)}</span></div>`).join('')}<div><i class="sw gym"></i><b>${gd}</b><span>${pl(gd, 'treniruotė', 'treniruotės', 'treniruočių')} salėje</span></div></div>${chart(calendar, 'cal')}<p class="how">Taškas yra viena diena. Paspausk, kad pamatytum, ką darei.</p>`);
   }
 };
@@ -162,7 +162,8 @@ const PTIT = {
   w() { const W = model().weight, l = W[W.length - 1], f = W.filter(x => x.t >= since('body'))[0], d = l && f && f !== l ? l.kg - f.kg : null; return l ? [d == null || Math.abs(d) < .3 ? 'Svoris laikosi.' : d > 0 ? 'Svoris kyla.' : 'Svoris krenta.', d ? `${d > 0 ? '+' : '−'}${lt(Math.abs(d))}\u00a0kg nuo ${fd(f.t).replace(/ d\.$/, '')}\u00a0d.` : ''] : ['Svoris.', 'Dar nėra įrašų.']; },
   m() { const D = S.cfg.keys.map(k => [k.name, measDiff(k.id)]).filter(x => x[1]), t = D.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]; return !model().meas.length ? ['Apimtys.', 'Dar nėra matavimų.'] : t ? [`${esc(t[0])} ${t[1] > 0 ? '+' : '−'}${lt(Math.abs(t[1]))} cm.`, 'Didžiausias pokytis ' + spanTxt('body') + '.'] : ['Apimtys.', 'Pokytis matysis po kito matavimo.']; }
 };
-function yearTxt() { const m = model(), y = new Date().getFullYear(), n = new Set(m.gym.filter(l => new Date(l.t).getFullYear() === y).map(l => day0(l.t))).size + m.cardio.filter(c => new Date(c.t).getFullYear() === y).length; return `Per metus ${n}.`; }
+function yearCount(y) { const m = model(); return new Set(m.gym.filter(l => new Date(l.t).getFullYear() === y).map(l => day0(l.t))).size + m.cardio.filter(c => new Date(c.t).getFullYear() === y).length; }
+function yearTxt() { const y = new Date().getFullYear(), n = yearCount(y), p = n ? 0 : yearCount(y - 1); return n ? `Per metus ${n}.` : p ? `Pernai ${p}.` : ''; }
 function secAll() {
   const L = look(), def = isWide() ? ['week', 'sports', 'sea', 'yr', 'miss'] : ['week', 'sports', 'miss', 'yr', 'sea'], ord = [...L.order.filter(k => def.includes(k)), ...def.filter(k => !L.order.includes(k))].filter(k => !L.hide.includes(k));
   return `<div class="ov">${ord.map(k => HOME[k]()).join('')}</div>`;
