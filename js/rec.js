@@ -62,7 +62,10 @@ async function recWake() { if (REC.wl || document.hidden || !(ui.tab === 'rec'))
 function recSound() { if (REC.ac || lsRd('gt2-beep') === '0' || !navigator.audioSession) return; try { navigator.audioSession.type = 'ambient'; REC.ac = new AudioContext(); } catch (e) {} }   // nenutildo muzikos
 function recKm() {
   const s = REC.s, n = s.sp.length, x = recSplits(s)[n - 1]; REC.msg = [Date.now(), `${n} km. ${s.sport === 'run' ? mmss(x) + ' min/km' : lt(3600 / x, 1) + ' km/h'}`]; recKeep();
-  const c = REC.ac; if (!c) return; try { c.resume(); [0, .22].forEach(d => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + d; o.frequency.value = 880; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .2); }); } catch (e) {}
+  beep(REC.ac, [0, .22]);
+}
+function beep(c, at) {
+  if (!c) return; try { c.resume(); at.forEach(d => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + d; o.frequency.value = 880; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .2); }); } catch (e) {}
 }
 let recT = 0, recN = 0;
 function recTick() { clearInterval(recT); recT = setInterval(() => { if (ui.tab !== 'rec') { recOff(); return; } recPaint(); if (++recN % 10 === 0) { recKeep(); recWake(); } const s = REC.s; if (s && s.on && !REC.dark && Date.now() - REC.tap > 45000 && !dlg().open) recDark(true); }, 500); }

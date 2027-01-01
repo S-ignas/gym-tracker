@@ -1,7 +1,7 @@
 {
-"v": "e9cba04876d8",
+"v": "9fd48f5f5ed4",
 "f": {
-"app.css": "ec4f8db7f0396bde",
+"app.css": "493c4dffd3820b95",
 "bg/dawn-p.webp": "779534af03d882aa",
 "bg/dawn-w.webp": "64f01e2fe0717f8f",
 "bg/dusk-p.webp": "e06302cd23912057",
@@ -14,17 +14,17 @@
 "icons/logo-192.png": "80690227f25fa4bb",
 "icons/logo-512.png": "54b45e56eaf05f0f",
 "icons/logo-maskable.png": "7c429c75bb8b73d2",
-"index.html": "4c5563f13707aa6a",
+"index.html": "ee387adefdd00543",
 "js/charts.js": "7cf93a94d10c9554",
 "js/coach.js": "ce880279f3abd1dc",
 "js/look.js": "789680df68786375",
-"js/main.js": "dae18e6a9e1689b4",
-"js/model.js": "9a034527b17195d1",
+"js/main.js": "782fd2ef44ec9ba9",
+"js/model.js": "6420a0addb15f644",
 "js/own.js": "42d57910abe6c91c",
-"js/rec.js": "605d3e140097ae49",
-"js/sheets.js": "d88aac8edf3e647d",
+"js/rec.js": "edf685fc9596f00b",
+"js/sheets.js": "633c838b3bb61fee",
 "js/store.js": "978fcd3d37c2a917",
-"js/views.js": "c210f052e70d2a0c",
+"js/views.js": "1d2e7cc7fcbde162",
 "manifest.webmanifest": "38bdc1e03981efb0",
 "own.css": "441e02e7101238ac"
 }

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- sąsajos būsena (išlieka perkrovus puslapį) ---------- */
-const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, cm: '', hist: '', hAll: '', sp: 'run', at: 0 };
+const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, restEx: '', easy: {}, stuck: {}, cm: '', hist: '', hAll: '', sp: 'run', at: 0 };
 const ui = { ...UI0 };
 const isWide = () => innerWidth >= 1000;
 const uiKeep = () => { const o = { ...ui, at: Date.now() }; delete o.edit; return o; };
@@ -64,12 +64,29 @@ function toast(msg, undo) {
   clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); undoFn = null; }, undo ? 6000 : 2600);
 }
 
-/* ---------- poilsio laikas tarp setų ---------- */
+/* ---------- poilsis tarp setų: skaičiuoja atgal, pabaigoje duoda ženklą ----------
+   Trukmė įsimenama pratimui (e.rest, sekundės), kol nekeista, yra 2 min. iPhone signalą duoda tik atidaryta programėlė,
+   todėl poilsio metu ekranas laikomas įjungtas (gymWake). */
+const RB = { ac: null, rang: 0, wl: null, wt: 0 };
+const restLen = () => { const e = ui.restEx && hasData() && exOf(ui.restEx); return (e && e.rest) || 120; };
 function restBar() {
-  const el = document.getElementById('rest'), s = ui.rest ? Math.floor((Date.now() - ui.rest) / 1000) : 0, on = ui.rest && hasData() && look().rest && s < 600 && ui.tab === 'gym' && !ui.edit;
-  el.hidden = !on; if (on) el.querySelector('b').textContent = mmss(s);
+  const el = document.getElementById('rest'), live = ui.rest && hasData() && look().rest, s = live ? (Date.now() - ui.rest) / 1000 : 0, len = live ? restLen() : 0, left = Math.ceil(len - s), run = live && s < len + 300, on = run && ui.tab === 'gym' && !ui.edit;
+  if (run && left <= 0 && RB.rang !== ui.rest) { RB.rang = ui.rest; if (s - len < 4) { beep(RB.ac, [0, .25, .5]); if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } }
+  gymWake(run && s < len + 90 && ui.tab !== 'rec');
+  el.hidden = !on; document.body.classList.toggle('resting', !!on); if (!on) return;
+  el.classList.toggle('over', left <= 0); el.querySelector('b').textContent = left > 0 ? mmss(left) : 'Kitas setas'; el.querySelector('span').textContent = left > 0 ? 'Poilsis' : 'ilsiesi jau ' + mmss(s);
+  el.style.setProperty('--p', Math.max(0, Math.min(1, 1 - s / len)));
 }
-setInterval(() => { if (!document.hidden) restBar(); }, 1000);
+function restSound() {   // kuriama paspaudus mygtuką, kitaip telefonas garso neleidžia; muzikos nenutildo
+  if (RB.ac || lsGet('gt2-beep') === '0' || (!navigator.audioSession && /iP(hone|ad|od)/.test(navigator.userAgent))) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; RB.ac = new AudioContext(); } catch (e) {}
+}
+async function gymWake(on) {
+  if (!on) { if (RB.wl) { const w = RB.wl; RB.wl = null; w.release().catch(() => {}); } return; }
+  if (RB.wl || document.hidden || !navigator.wakeLock || Date.now() < RB.wt) return; RB.wt = Date.now() + 8000;
+  try { const w = await navigator.wakeLock.request('screen'); RB.wl = w; w.addEventListener('release', () => { if (RB.wl === w) { RB.wl = null; RB.wt = 0; } }); } catch (e) {}
+}
+setInterval(() => { if (!document.hidden) restBar(); }, 500);
 
 /* ---------- veiksmai ---------- */
 const go = (tab, o = {}) => { Object.assign(ui, { more: '' }, o, { tab }); render(); scrollTo(0, 0); };
@@ -85,13 +102,18 @@ const A = {
   /* salė */
   goGym: () => { dlg().close(); go('gym', { edit: false }); },
   day_: el => { ui.day = el.dataset.d; ui.open = undefined; ui.cm = ''; render(); },
-  open: el => { ui.open = ui.open === el.dataset.d ? null : el.dataset.d; ui.cm = ''; ui.hist = ''; ui.hAll = ''; render(); show(ui.open); unfold(); },
+  open: el => { ui.open = ui.open === el.dataset.d ? null : el.dataset.d; ui.cm = ''; ui.hist = ''; ui.hAll = ''; render(); show(ui.open); clearRest(); unfold(); },
   hist: el => { const id = el.dataset.d, on = ui.hist !== id; ui.hist = on ? id : ''; const x = el.closest('.ex'); x.classList.toggle('hs', on); el.setAttribute('aria-expanded', String(on)); keepUI(); if (on) setTimeout(() => { const r = document.getElementById('hx-' + id)?.getBoundingClientRect(), lim = innerHeight - 96; if (r && r.bottom > lim) scrollBy({ top: Math.min(r.bottom - lim, x.getBoundingClientRect().top - 12), behavior: 'smooth' }); }, 260); },
   histAll: el => { ui.hAll = el.dataset.d; render(); },
-  nextEx: el => { ui.open = el.dataset.d; ui.cm = ''; ui.hist = ''; ui.hAll = ''; render(); show(ui.open); unfold(); },
+  nextEx: el => { ui.open = el.dataset.d; ui.cm = ''; ui.hist = ''; ui.hAll = ''; render(); show(ui.open); clearRest(); unfold(); },
   step: el => { const e = exOf(el.dataset.d), d = draft(e), f = el.dataset.f, s = +el.dataset.s; d[f] = f === 'w' ? stepW(e, d.w, s) : Math.max(1, d.r + s); const i = document.getElementById(`in-${e.id}-${f}`); if (i) i.value = lt(d[f]); keepUI(); },
   useSet: el => { const e = exOf(el.dataset.d), s = prevLog(e.id, logDay()).sets[+el.dataset.i], d = draft(e); d.w = s[0]; d.r = s[1]; render(); },
-  useGoal: el => { const e = exOf(el.dataset.d), t = target(e, logDay()), d = draft(e); d.w = t[0]; d.r = t[1]; render(); },
+  useGoal: el => { const e = exOf(el.dataset.d), s = plan(e, logDay()).sets[+el.dataset.i], d = draft(e); d.w = s[0]; d.r = s[1]; render(); },
+  easy: el => { const e = exOf(el.dataset.d), t = logDay(), s = stuck(e, t); if (!s || !s.to) return; ui.easy = { ...ui.easy, [e.id]: { d: day0(t), to: s.to } }; delete ui.draft[e.id]; render(); toast('Šiandien lengviau', () => { const o = { ...ui.easy }; delete o[e.id]; ui.easy = o; delete ui.draft[e.id]; }); },
+  stuckNo: el => { const id = el.dataset.d; ui.stuck = { ...ui.stuck, [id]: day0(logDay()) - 1 }; render(); },
+  restAdd: el => { const e = exOf(ui.restEx); if (!e) return; const s = (Date.now() - ui.rest) / 1000, d = +el.dataset.s, was = restLen(); e.rest = Math.max(15, Math.min(900, was + d)); if (d > 0 && s >= was) ui.rest = Date.now() - (e.rest - d) * 1000; RB.rang = d < 0 && s >= e.rest ? ui.rest : 0; putCfg(); restBar(); keepUI(); },
+  restEnd: () => { ui.rest = 0; restBar(); keepUI(); },
+  restTgl: () => { const on = look().rest; S.cfg.mods = mods().filter(m => m.id !== 'rest'); S.cfg.mods = S.cfg.mods.concat([{ id: 'rest', t: Date.now(), txt: on ? 'Poilsio laikmatis išjungtas' : 'Poilsio laikmatis įjungtas', rest: !on }]); putCfg(); sheetSettings(); restBar(); },
   cm: el => { ui.cm = el.dataset.d; render(); document.getElementById('cm-' + ui.cm)?.focus(); },
   saveSet: el => {
     const e = exOf(el.dataset.d), d = draft(e), t = logDay(), day = dayOfEx(e.id); let l = logOn(e.id, t); const fresh = !l, c = (d.c || '').trim(), was = l && isRecord(l);
@@ -102,8 +124,8 @@ const A = {
     if (fresh) { // pratimas pakyla po jau pradėtų, kad sąrašas atitiktų tikrą eigą
       const i = day.ex.findIndex(x => x.id === e.id), pos = day.ex.filter(x => x.id !== e.id && logOn(x.id, t)).length; if (pos !== i) { const [x0] = day.ex.splice(i, 1); day.ex.splice(pos, 0, x0); putCfg(); }
     }
-    delete ui.draft[e.id]; ui.cm = ''; ui.rest = sameDay(t, Date.now()) ? Date.now() : 0;
-    const top0 = el.closest('.ex')?.getBoundingClientRect().top; render(); follow(e.id, top0);
+    delete ui.draft[e.id]; ui.cm = ''; ui.rest = sameDay(t, Date.now()) ? Date.now() : 0; ui.restEx = e.id; if (ui.rest) restSound();
+    const top0 = el.closest('.ex')?.getBoundingClientRect().top; render(); follow(e.id, top0); clearRest();
     const nl = model().gym.find(x => x.k === k), pr = isRecord(nl) && !was;
     toast(pr ? `Rekordas! ${e.name} ${setTxt(d.w, d.r, e)}` : 'Setas išsaugotas', () => { if (before) put('gym', before); else { del('gym', k); day.ex.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); putCfg(); } delete ui.draft[e.id]; });
   },
@@ -222,6 +244,8 @@ function bad(id, msg) { const i = document.getElementById(id); i.classList.add('
 const dateMarks = id => { const v = document.getElementById(id).value; document.querySelectorAll(`[data-pick="${id}"] button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === v))); };
 function show(id) { if (!id) return; const el = document.getElementById('ex-' + id); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 90) scrollBy({ top: r.top - 76, behavior: 'auto' }); }
 function follow(id, top0) { const el = document.getElementById('ex-' + id); if (!el || top0 == null) return; const dy = el.getBoundingClientRect().top - top0; if (Math.abs(dy) > 2) scrollBy(0, dy); el.classList.add('flash'); show(id); }
+// mažame ekrane laikmatis neturi uždengti „Išsaugoti setą“
+function clearRest() { const b = document.querySelector('.ex.open .cta .pri'), r = document.getElementById('rest'); if (!b || r.hidden) return; const d = b.getBoundingClientRect().bottom - r.getBoundingClientRect().top + 10; if (d > 0) scrollBy({ top: d, behavior: 'auto' }); }
 async function save(name, data, type) {
   if (OWN) {
     const f = new File([data], name, { type }), touch = matchMedia('(pointer:coarse)').matches;

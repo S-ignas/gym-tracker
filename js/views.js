@@ -14,7 +14,7 @@ const IC = {
   tape: '<circle cx="9.5" cy="10" r="5.5"/><circle cx="9.5" cy="10" r="1.8"/><path d="M9.5 15.500H20v4H9.500a5 5 0 0 1-5-5M13 19.500v-2M16.5 19.500v-2"/>',
   flag: '<path d="M6 20V5M6 5.500h11l-2 3.5 2 3.500H6"/>',
   play: '<path d="M8 5.500v13l10.500-6.500z"/>', pause: '<path d="M9 6v12M15 6v12"/>', lock: '<rect x="5.500" y="10.500" width="13" height="9.500" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>', down1: '<path d="m7 9.500 5 5 5-5"/>', up: '<path d="M12 18V6M7 11l5-5 5 5"/>', down: '<path d="M12 6v12M7 13l5 5 5-5"/>',
-  x: '<path d="m7 7 10 10M17 7 7 17"/>', check: '<path d="m5.5 12.5 4.2 4.200L18.5 8"/>',
+  x: '<path d="m7 7 10 10M17 7 7 17"/>', time: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M10 2.5h4"/>', check: '<path d="m5.5 12.5 4.2 4.200L18.5 8"/>',
   edit: '<path d="M5 19h3.500L18.5 9 15 5.5 5 15.500z"/>', back: '<path d="M14.5 6 8.5 12l6 6"/>', next: '<path d="m9.5 6 6 6-6 6"/>',
   send: '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/>', stop: '<rect x="7.5" y="7.5" width="9" height="9" rx="1.5"/>',
   web: '<circle cx="12" cy="12" r="7.5"/><path d="M4.5 12h15M12 4.500c4.5 5 4.5 10 0 15M12 4.500c-4.5 5-4.5 10 0 15"/>',
@@ -83,10 +83,13 @@ function draft(e) {
   const d = ui.draft[e.id]; if (d) return d;
   const t = logDay(), l = logOn(e.id, t), n = l ? l.sets.length : 0, p = prevLog(e.id, t); let v = prevSet(e, n, t);
   // pradžia nuo to, ką šiame sete darei praeitą kartą; kelti ar ne, sprendi pats
+  const easy = easyOn(e, t), q = plan(e, t), goal = q && q.sets[n], a = n && l.sets[n - 1], b = p && p.sets[n - 1], c = p && p.sets[n];
+  if (easy) v = easy;
+  // pakeitei svorį ankstesniame sete: tas pats svoris ir kitame, kad nereikėtų vesti iš naujo
+  else if (a && b && c && a[0] !== b[0] && c[0] === b[0]) v = [a[0], goal && goal[0] === a[0] ? goal[1] : a[1]];
   if (!v && n) v = l.sets[n - 1]; if (!v && p) v = p.sets[p.sets.length - 1]; if (!v) v = e.start ? [e.start.w, e.start.r] : e.bw ? [0, 8] : [20, 8];
   return (ui.draft[e.id] = { w: v[0], r: v[1], c: '' });
 }
-const planned = (e, t) => { const p = prevLog(e.id, t); return Math.max(e.sets || 2, p ? p.sets.length : 0); };
 function viewGym() {
   const ds = S.cfg.days, t = logDay(), day = ds.find(d => d.id === ui.day) || (nextDay() || { d: ds[0] }).d; if (!day) return empty('Dar nėra treniruočių dienų.');
   ui.day = day.id;
@@ -100,24 +103,36 @@ function viewGym() {
   return h + '</div>';
 }
 function exItem(e, t) {
-  const l = logOn(e.id, t), open = ui.open === e.id, tg = target(e, t), v = l && versus(l);
+  const l = logOn(e.id, t), open = ui.open === e.id, q = plan(e, t), tg = q && q.sets[q.top], v = l && versus(l);
   let h = `<li class="ex ${l ? 'done' : ''} ${open ? 'open' : ''} ${open && ui.hist === e.id ? 'hs' : ''}" id="ex-${e.id}"><button class="exh" data-a="open" data-d="${e.id}" aria-expanded="${open}"><span class="st">${l ? ic('check') : ''}</span><span class="nm">${esc(e.name)}</span>`;
   if (!open) h += l ? `<span class="rt">${v ? arrow(v.dir) : ''}<span class="sets">${setsHtml(l, e)}</span></span>` : `<span class="rt mut">${tg ? `<b class="tg">${setTxt(tg[0], tg[1], e)}</b>` : 'pirmas kartas'}</span>`;
   h += '</button>';
-  return h + (open ? exLogger(e, t, l, tg) : '') + '</li>';
+  return h + (open ? exLogger(e, t, l, q) : '') + '</li>';
 }
-function exLogger(e, t, l, tg) {
-  const d = draft(e), p = prevLog(e.id, t), n = l ? l.sets.length : 0, plan = planned(e, t), full = n >= plan;
+// vienas sakinys, kodėl toks tikslas
+function whyGoal(e, q) {
+  if (!q) return ''; const up = e.max + '\u00a0k.';
+  return { up: `visi setai pasiekė ${up}, todėl +${lt(q.by)}\u00a0kg`, hold: `kai visi setai bus po ${up}, kils svoris`, max: 'didžiausias svoris, todėl daugiau kartų', easy: 'lengviau, kad vėl kiltum', start: 'pradžiai' }[q.kind];
+}
+function stuckNote(e, t) {
+  const s = stuck(e, t); if (!s) return '';
+  return `<div class="stk"><p><b>Jau ${cnt(s.n, 'treniruotę', 'treniruotes', 'treniruočių')} stovi vietoje.</b> ${s.to ? 'Šiandien padaryk lengviau, o tada vėl kilk.' : 'Pabandyk pridėti vieną setą arba ilgiau pailsėti tarp setų.'}</p><div>${s.to ? `<button class="btn sm wh" data-a="easy" data-d="${e.id}">Imti ${setTxt(s.to[0], s.to[1], e)}</button>` : ''}<button class="btn sm" data-a="stuckNo" data-d="${e.id}">${s.to ? 'Ne, kaip buvo' : 'Supratau'}</button></div></div>`;
+}
+function exLogger(e, t, l, q) {
+  const d = draft(e), p = prevLog(e.id, t), n = l ? l.sets.length : 0, k = planned(e, t), full = n >= k, now = sameDay(t, Date.now());
   let h = '<div class="lg">';
   h += p ? `<div class="lh"><span class="mut">Praeitą kartą, ${agoS(p.t)}</span><button class="hb" data-a="hist" data-d="${e.id}" aria-expanded="${ui.hist === e.id}" aria-controls="hx-${e.id}">Istorija${ic('down1')}</button></div><div class="last"><span class="chs">${p.sets.map((s, i) => `<button class="ch ${i < n ? 'was' : i === n ? 'now' : ''}" data-a="useSet" data-d="${e.id}" data-i="${i}">${setTxt(s[0], s[1], e)}</button>`).join('')}</span></div>` : '<p class="mut first">Pirmas kartas. Įvesk, kiek darai.</p>';
   const notes = p ? p.sets.map((s, i) => s[2] ? `${i + 1}: ${s[2]}` : '').filter(Boolean) : [];
   if (notes.length) h += `<p class="pn">„${esc(notes.join('; '))}“</p>`;
   if (p) h += `<div class="hx" id="hx-${e.id}"><div>${histRows(e, t, p)}</div></div>`;
-  if (l) h += `<div class="today"><span class="mut">${sameDay(t, Date.now()) ? 'Šiandien' : fdS(t)}</span><span class="chs">${l.sets.map((s, i) => `<button class="ch ok" data-a="editSet" data-d="${l.k}" data-i="${i}" aria-label="Taisyti setą ${i + 1}">${setTxt(s[0], s[1], e)}${ic('edit')}</button>`).join('')}</span></div>`;
+  if (!n) h += stuckNote(e, t);
+  // padaryti setai oranžiniai, likę rodo tikslą: eilutė visada to paties aukščio, todėl mygtukas apačioje nešokinėja
+  const rows = Array.from({ length: Math.max(n, k) }, (_, i) => i < n ? `<button class="ch ok" data-a="editSet" data-d="${l.k}" data-i="${i}" aria-label="Taisyti setą ${i + 1}">${setTxt(l.sets[i][0], l.sets[i][1], e)}${ic('edit')}</button>`
+    : q && q.sets[i] ? `<button class="ch gl_ ${i === n ? 'now' : ''}" data-a="useGoal" data-d="${e.id}" data-i="${i}" aria-label="Imti tikslą, ${i + 1} setas">${setTxt(q.sets[i][0], q.sets[i][1], e)}</button>` : `<span class="ch gl_ mt">${i + 1}</span>`).join('');
+  h += `<div class="tdy"><p class="tdl"><b>${now ? 'Šiandien' : fdS(t)}</b>${full ? 'viskas padaryta' : whyGoal(e, q)}</p><span class="chs">${rows}</span></div>`;
   h += `<div class="stp">${stepper(e, 'w', d.w, e.bw ? '+ kg' : 'kg')}${stepper(e, 'r', d.r, 'kartai')}</div>`;
-  if (tg) h += `<p class="goalt">${n ? '' : `Tikslas <b>${setTxt(tg[0], tg[1], e)}</b> <button class="lk" data-a="useGoal" data-d="${e.id}">Imti</button>`}</p>`;
   const after = S.cfg.days.find(x => x.id === ui.day).ex.find(x => x.id !== e.id && !logOn(x.id, t));
-  h += `<div class="cta">${full && after ? btn('nextEx', 'Kitas: ' + esc(after.name), { c: 'pri', d: after.id }) + btn('saveSet', 'Dar vienas setas', { c: 'sec', d: e.id }) : btn('saveSet', `Išsaugoti setą <small>${n + 1}${n < plan ? ' iš ' + plan : ''}</small>`, { c: 'pri', d: e.id })}</div>`;
+  h += `<div class="cta">${full && after ? btn('nextEx', 'Kitas: ' + esc(after.name), { c: 'pri', d: after.id }) + btn('saveSet', 'Dar vienas setas', { c: 'sec', d: e.id }) : btn('saveSet', `Išsaugoti setą <small>${n + 1}${n < k ? ' iš ' + k : ''}</small>`, { c: 'pri', d: e.id })}</div>`;
   h += `<div class="ft">${ui.cm === e.id || d.c ? `<input class="in" id="cm-${e.id}" data-cm="${e.id}" value="${esc(d.c)}" placeholder="Komentaras šiam setui" maxlength="140" autocomplete="off">` : `<button class="lk" data-a="cm" data-d="${e.id}">Komentaras</button>`}<button class="lk" data-a="exEdit" data-d="${e.id}">Keisti pratimą</button></div>`;
   return h + '</div>';
 }
@@ -229,10 +244,10 @@ function weeksChart(from) {
 function exDetail(g) {
   const e = g.ex, from = since('gym');
   if (!g.logs.length) return `<section><h2>${esc(g.name)}</h2><p class="mut">Dar nėra įrašų.</p></section>`;
-  const last = g.logs[g.logs.length - 1], rc = record(g), t = trend(g, from), tg = target(e, Date.now() + DAY), b = bestSet(last, e), rb = rc && bestSet(rc, e);
+  const last = g.logs[g.logs.length - 1], rc = record(g), t = trend(g, from), pq = plan(e, Date.now() + DAY), tg = pq && pq.sets[pq.top], b = bestSet(last, e), rb = rc && bestSet(rc, e);
   let L = g.logs.filter(l => l.t >= from), note = ''; if (!L.length) { L = g.logs; note = '<p class="mut">Šiuo laikotarpiu įrašų nėra, todėl rodoma visa istorija.</p>'; }
   const P = L.map(l => ({ l, s: strength(l, e) })).filter(x => x.s != null), seg = segment(g);
-  let h = `<section class="exd"><h2>${esc(g.name)}</h2>${note}<div class="big3"><div><b>${setTxt(b[0], b[1], e)}</b><span>dabar, ${ago(last.t)}</span></div><div><b>${rb ? setTxt(rb[0], rb[1], e) : '–'}</b><span>rekordas${rc ? ', ' + fdS(rc.t) : ''}</span></div><div><b>${tg ? setTxt(tg[0], tg[1], e) : '–'}</b><span>kitas tikslas</span></div></div>`;
+  let h = `<section class="exd"><h2>${esc(g.name)}</h2>${note}<div class="big3"><div><b>${setTxt(b[0], b[1], e)}</b><span>dabar, ${ago(last.t)}</span></div><div><b>${rb ? setTxt(rb[0], rb[1], e) : '–'}</b><span>rekordas${rc ? ', ' + fdS(rc.t) : ''}</span></div><div><b>${tg ? setTxt(tg[0], tg[1], e) : '–'}</b><span>${pq && pq.kind === 'hold' && tg[1] >= e.max ? 'tikslas visiems setams' : 'kitas tikslas'}</span></div></div>`;
   if (P.length > 1) {
     let mk = null; if (rc) { const i = P.findIndex(x => x.l === rc); if (i >= 0) mk = i; }
     h += `<h3>Jėga${t ? `: ${t.dir > 0 ? 'auga' : t.dir < 0 ? 'krenta' : 'stovi vietoje'}, ${(t.pct >= 0 ? '+' : '−') + lt(Math.abs(t.pct), 0)} %` : ''}</h3>` +

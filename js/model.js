@@ -91,18 +91,47 @@ function stepW(e, w, dir) {
   }
   return Math.max(0, Math.round((w + dir * stepOf(e)) * 100) / 100);
 }
-// tikslas iš to, ką tikrai padarei praeitą kartą: pirma kartai, tada svoris
-function target(e, t) {
-  const l = prevLog(e.id, t); if (!l) return e.start ? [e.start.w, e.start.r] : null;
-  const [w, r] = topSet(l);
-  if (r < e.max) return [w, r + 1];
-  const w2 = stepW(e, w, 1); if (w2 <= w) return [w, r + 1];
-  const eq = Math.floor(30 * (e1(w, Math.min(r, 20), e, l.t) / load(w2, e, l.t) - 1));
-  return [w2, Math.max(e.min, Math.min(e.max - 1, eq))];
+// sunkiausias darbinis setas: 1–3 kartų testai tikslo nekeičia
+const workSet = l => { const a = l.sets.filter(s => s[1] >= 4); return topSet(a.length ? { sets: a } : l); };
+const planned = (e, t) => { const p = prevLog(e.id, t); return Math.max(e.sets || 2, p ? p.sets.length : 0); };
+/* Tikslas kiekvienam setui atskirai, iš to, ką tikrai padarei praeitą kartą.
+   Svoris kyla tik tada, kai VISI setai su didžiausiu svoriu pasiekia viršutinę kartų ribą, o iki tol kiekvienam setui +1 kartas.
+   Lengvesni setai prieš sunkiausią laikomi apšilimu ir nekeičiami. */
+function plan(e, t) {
+  const p = prevLog(e.id, t), k = planned(e, t); if (!p) return e.start ? { kind: 'start', top: 0, sets: Array(k).fill([e.start.w, e.start.r]) } : null;
+  const easy = easyOn(e, t); if (easy) return { kind: 'easy', top: 0, sets: Array(k).fill(easy) };
+  const mw = workSet(p)[0], top = p.sets.findIndex(s => s[0] === mw), at = w => p.sets.filter((s, i) => i >= top && s[0] === w);
+  const grow = w => { const L = at(w), r = Math.min(...L.map(s => s[1])); if (r < e.max) return null; const w2 = stepW(e, w, 1); if (w2 <= w) return [w, r + 1];
+    const eq = Math.floor(30 * (e1(w, Math.min(r, 20), e, p.t) / load(w2, e, p.t) - 1)); return [w2, Math.max(e.min, Math.min(e.max - 1, eq))]; };
+  const up = grow(mw), sets = p.sets.map(([w, r], i) => i < top || w > mw ? [w, r] : w === mw ? up || [w, Math.min(r + 1, e.max)] : (g => g && g[0] <= (up || [mw])[0] ? g : [w, r < e.max ? r + 1 : r])(grow(w)));
+  while (sets.length < k) sets.push(sets[sets.length - 1].slice());
+  return { kind: up ? up[0] > mw ? 'up' : 'max' : 'hold', top, sets, w: mw, by: up ? up[0] - mw : 0 };
 }
+const target = (e, t) => { const q = plan(e, t); return q ? q.sets[q.top] : null; };
+/* Stovi vietoje: 3 treniruotės iš eilės su tuo pačiu svoriu, ir nei geriausias setas, nei visi kartai kartu nepagerėjo.
+   Po ilgesnės nei 4 savaičių pertraukos skaičiuojama iš naujo. */
+const STUCK = 3, GAP = 28 * DAY;
+function stuck(e, t) {
+  const g = grpOf(e.id), q = g && !easyOn(e, t) && plan(e, t); if (!q || q.kind !== 'hold') return null;
+  const d = day0(t), from = (ui.stuck || {})[e.id] || 0, L = g.logs.filter(l => l.t < d && l.t > from); let i = L.length - 1; if (i < STUCK || d - L[i].t > GAP) return null;
+  while (i > 0 && workSet(L[i - 1])[0] === q.w && L[i].t - L[i - 1].t <= GAP) i--;
+  let n = 0, br = -1, bt = -1;
+  L.slice(i).forEach((l, j) => { const S_ = l.sets.filter(s => s[0] === q.w), r = Math.max(...S_.map(s => s[1])), a = S_.reduce((x, s) => x + s[1], 0); if (!j || r > br || a > bt) n = 0; else n++; br = Math.max(br, r); bt = Math.max(bt, a); });
+  return n >= STUCK ? { n, w: q.w, to: lighter(e, prevLog(e.id, t)) } : null;
+}
+// apie 10 % lengviau, bet tik toks svoris, kokį tikrai galima uždėti
+function lighter(e, l) {
+  const [w, r] = workSet(l), inc = stepOf(e), s = e.stack && e.stack.length ? e.stack.filter(x => x <= w * .92) : null;
+  const w2 = s ? s.length ? Math.max(...s) : stepW(e, w, -1) : Math.max(0, Math.round((w - inc * Math.max(1, Math.round(load(w, e, l.t) * .1 / inc))) * 100) / 100);
+  if (w2 >= w || load(w2, e, l.t) <= 0) return null;
+  return [w2, Math.max(e.min, Math.min(e.max, Math.floor(30 * (.9 * e1(w, r, e, l.t) / load(w2, e, l.t) - 1))))];
+}
+// „lengviau“ galioja tik tai dienai, kurią pasirinkta
+const easyOn = (e, t) => { const x = (ui.easy || {})[e.id]; return x && x.d === day0(t) ? x.to : null; };
 // ar pasikeitė, palyginus su ankstesne to paties pratimo treniruote
 function versus(l) {
   const e = exOf(l.ex), p = prevLog(l.ex, l.t); if (!e || !p) return null;
+  if (easyOn(e, l.t)) return { dir: 0, txt: 'lengviau, kaip ir norėjai', prev: p };
   const sg = segment(grpOf(l.ex)); if (sg && p.t < sg && l.t >= sg) return { dir: 0, txt: 'kitas svoris', prev: p };
   const a = bestSet(l, e), b = bestSet(p, e), s1 = strength(l, e), s0 = strength(p, e);
   const dw = a[0] - b[0], dr = a[1] - b[1], reps = x => x.sets.reduce((q, y) => q + y[1], 0);

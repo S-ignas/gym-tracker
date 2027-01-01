@@ -32,6 +32,9 @@ Skirta Claude, kai savininkas paprašo ką nors pakeisti. Su juo kalbėk lietuvi
 - Meniu viduryje yra Progresas, ne „+“. Kiekvienas sportas turi savo įrašymo mygtuką, svoris ir apimtys įvedami savo skiltyje Progrese. Įrašas savais žodžiais veikia Claude lange.
 - Mygtukai turi būti akivaizdūs: su fonu, ne vien tekstas.
 - Fonas ramus, be kalno (`SCENES`, `data-flat`), savą nuotrauką pasirenka Nustatymuose. Kalnų savininkas nenori, jie liko tik kaip pasirinkimas.
+- Svoris kyla tik tada, kai visi setai su didžiausiu svoriu pasiekia viršutinę kartų ribą (`plan`), iki tol kiekvienam setui +1 kartas. Po 3 treniruočių be pagerėjimo (`stuck`) pasiūloma apie 10 % lengviau, bet sprendžia pats. Svorio ir kartų laukai pradžioje rodo tai, kas daryta praeitą kartą, tikslas yra šalia.
+- „Šiandien“ eilutė visada to paties aukščio (padaryti setai ir likę tikslai), kad „Išsaugoti setą“ nešokinėtų.
+- Poilsis skaičiuoja atgal (`restBar`), ±15 s įsimenama pratimui (`e.rest`, sekundės, be jo 2 min.), pabaigoje ženklas. Poilsio metu ekranas neužgęsta (`gymWake`), nes iPhone signalą duoda tik atidaryta programėlė. Išjungiama Nustatymuose (`mods` įrašas `rest`).
 - Salėje tarp dienų braukiama pirštu (`SW`, `swipeTo` faile `main.js`). Bėgimas ir dviratis telefone prasideda dideliu mygtuku „Pradėti“.
 - Programėle dalinasi su draugais tuo pačiu adresu. Pirmas langas (`viewStart`) turi tikti naujam žmogui: didelis „Pradėti“, perkėlimas suskleistas po „Jau turiu įrašų“. Atidarius Messenger ar Instagram viduje (`inApp`), siunčiama į Safari arba Chrome. iPhone diegiant jungiklis „Open as Web App“ turi likti įjungtas, kitaip atsidaro kaip puslapis.
 - Logotipas paprastas: balta štanga oranžiniame fone. Pakeitus logotipą, telefone jis atsinaujina tik iš naujo įdėjus ikoną, o ištrynus ikoną dingsta ir joje laikomi duomenys, todėl apie tai visada įspėk.
