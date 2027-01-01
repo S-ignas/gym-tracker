@@ -5,7 +5,7 @@ let sheetBack = null;
 function openSheet(title, body, o = {}) {
   const d = dlg(); sheetBack = o.back || null;
   d.innerHTML = `<form method="dialog" class="shf" novalidate><div class="shh"><h2>${title}</h2><button type="button" class="ib" data-a="close" aria-label="Uždaryti">${ic('x')}</button></div><div class="shb">${body}</div></form>`;
-  d.dataset.n = o.n || ''; if (!d.open) d.showModal();
+  d.dataset.n = o.n || ''; if (!d.open) d.showModal(); mapsOn(d);
   d.querySelector('.shb').scrollTop = 0;
   if (o.focus && matchMedia('(hover:hover)').matches) d.querySelector(o.focus)?.focus();
 }
@@ -28,11 +28,11 @@ function sheetAdd() {
 function sheetCardio(sport, r, fin) {
   const s = SP[sport], run = sport === 'run', swim = sport === 'swim', last = model()[sport].slice(-1)[0], sec = r ? r.sec : 0;
   openSheet(fin ? 'Baigta' : r ? { run: 'Bėgimas', ride: 'Važiavimas', swim: 'Plaukimas' }[sport] : { run: 'Naujas bėgimas', ride: 'Naujas važiavimas', swim: 'Naujas plaukimas' }[sport], `
-    ${r && (r.route || r.splits) ? gpsPart({ ...r, sport }) : ''}${dateRow('c-d', r ? r.t : Date.now())}
+    ${r && (r.route || r.splits) ? gpsPart({ ...r, sport, k: fin ? '' : r.k }) : ''}${dateRow('c-d', r ? r.t : Date.now())}
     <div class="trio">${field('c-km', swim ? 'Atstumas, m' : 'Atstumas, km', { mode: swim ? 'numeric' : 'decimal', big: 1, v: r ? swim ? Math.round(r.dist * 1000) : lt(r.dist) : '', ph: last ? swim ? Math.round(last.dist * 1000) : lt(last.dist, 1) : { run: '8', ride: '40', swim: '1500' }[sport] })}
       <div class="fl">Laikas<div class="hms"><label><input class="in bigin" id="c-h" inputmode="numeric" value="${sec >= 3600 ? Math.floor(sec / 3600) : ''}" placeholder="0" autocomplete="off"><span>h</span></label><label><input class="in bigin" id="c-m" inputmode="numeric" value="${r ? Math.floor(sec % 3600 / 60) : ''}" placeholder="00" autocomplete="off"><span>min</span></label><label><input class="in bigin" id="c-s" inputmode="numeric" value="${r ? Math.round(sec % 60) : ''}" placeholder="00" autocomplete="off"><span>s</span></label></div></div></div>
     ${swim && !r ? `<div class="chips qm" role="group" aria-label="Atstumas metrais">${[500, 1000, 1500, 2000].map(m => `<button type="button" data-a="qm" data-d="${m}">${int(m)} m</button>`).join('')}</div>` : ''}
-    <p class="live" id="c-live"></p>
+    <p class="live" id="c-live" data-cal="${r && r.cal || ''}"></p>
     ${run ? `<div class="fl">Kokia treniruotė${pick('c-kind', KINDS_RUN, r && r.kind)}</div>` : ''}
     <div class="fl">Kaip jautėsi${pick('c-feel', FEEL, r && r.feel)}</div>
     <div class="duo">${field('c-hr', 'Vid. pulsas', { mode: 'numeric', v: r && r.hr || '', ph: 'nebūtina' })}${swim ? '' : field('c-el', 'Pakilimas, m', { mode: 'numeric', v: r && r.elev || '', ph: 'nebūtina' })}</div>
@@ -46,7 +46,7 @@ function livePace(sport) {
   if (!(km > 0) || !(s > 0)) { el.textContent = sport === 'ride' ? 'Greitį apskaičiuosiu iš atstumo ir laiko.' : 'Tempą apskaičiuosiu iš atstumo ir laiko.'; return; }
   const v = pace({ sport, dist: km, sec: s }), L = model()[sport].filter(c => c.dist >= SP[sport].min).slice(-10); let t = `${sport === 'ride' ? 'Greitis' : 'Tempas'} ${paceF(sport, v)} ${paceU[sport]}`;
   if (L.length > 2) { const a = L.reduce((q, c) => q + pace(c), 0) / L.length, d = v - a; if (Math.abs(d) >= ({ run: 3, ride: .4, swim: 1 })[sport]) t += `, ${(sport === 'ride' ? d > 0 : d < 0) ? 'greičiau' : 'lėčiau'} nei vidutiniškai (${paceF(sport, a)})`; }
-  el.textContent = t;
+  const b = burn({ sport, dist: km, sec: s, t: Date.now(), cal: +(el.dataset.cal || 0) }); el.textContent = t + (b > 20 ? `. Sudeginta apie ${int(Math.round(b / 10) * 10)} kcal.` : '');
 }
 function sheetWeight(r) {
   const W = model().weight, l = W[W.length - 1], v = r ? r.kg : l ? l.kg : 80;
@@ -102,7 +102,7 @@ function sheetGoals() {
     <div class="cta">${btn('goalsSave', 'Išsaugoti', { c: 'pri', x: 'type="button"' })}</div>`, { n: 'goals' });
 }
 function sheetImport() {
-  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Jei telefone trūksta vietos, užtenka jame esančio <b>activities.csv</b>.</li></ol>
+  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Jame yra ir maršrutai, todėl jie atsiras žemėlapyje.</li></ol>
     <label class="filebtn"><input type="file" id="imp" accept=".zip,.csv,text/csv,application/zip"><span>${ic('file')}Pasirinkti failą</span></label><p class="live" id="imp-s">Pridėsiu tik tuos bėgimus, važiavimus ir plaukimus, kurių dar nėra.</p>`, { n: 'imp' });
 }
 function sheetSettings() {
@@ -122,24 +122,6 @@ function sheetSettings() {
 const syncLong = () => ({ ok: 'Viskas išsaugota ir matoma visuose tavo įrenginiuose.', saving: 'Saugau…', connecting: 'Jungiuosi…', slow: 'Laukiu ryšio.', offline: 'Nėra ryšio. Įrašai saugomi čia ir išsisiųs, kai ryšys atsiras.', local: 'Viskas išsaugota šiame įrenginyje.', badkey: 'Įrašai išsaugoti čia, bet kopija nebeveikia.', none: 'Atidaryta ne per Claude paskyrą, todėl įrašai lieka tik šiame įrenginyje.' })[sync.state];
 
 /* ---------- Strava failas ---------- */
-async function readActivities(file) {
-  const td = new TextDecoder();
-  if (!/\.zip$/i.test(file.name) && !/zip/.test(file.type)) return td.decode(await file.arrayBuffer());
-  // zip skaitomas dalimis, kad ir didelis archyvas telefone neužstrigtų
-  const n = file.size, tail = new DataView(await file.slice(Math.max(0, n - 66000)).arrayBuffer()); let p = -1;
-  for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
-  if (p < 0) throw new Error('zip');
-  const cs = tail.getUint32(p + 12, true), co = tail.getUint32(p + 16, true), cd = new DataView(await file.slice(co, co + cs).arrayBuffer());
-  for (let i = 0; i + 46 <= cd.byteLength && cd.getUint32(i, true) === 0x02014b50;) {
-    const m = cd.getUint16(i + 10, true), sz = cd.getUint32(i + 20, true), nl = cd.getUint16(i + 28, true), xl = cd.getUint16(i + 30, true), cl = cd.getUint16(i + 32, true), off = cd.getUint32(i + 42, true), name = td.decode(new Uint8Array(cd.buffer, i + 46, nl));
-    if (/(^|\/)activities\.csv$/i.test(name)) {
-      const lh = new DataView(await file.slice(off, off + 30).arrayBuffer()), st = off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), blob = file.slice(st, st + sz);
-      return m === 0 ? blob.text() : new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-    }
-    i += 46 + nl + xl + cl;
-  }
-  throw new Error('nocsv');
-}
 function parseCSV(t) {
   const rows = []; let r = [], f = '', q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ',') { r.push(f); f = ''; } else if (c === '\n') { r.push(f.replace(/\r$/, '')); rows.push(r); r = []; f = ''; } else f += c; }
@@ -166,6 +148,7 @@ function stravaRecords(text) {
     const o = { t, sport, dist: +km.toFixed(sport === 'swim' ? 3 : 2), sec: Math.round(sec), strava: true, name: (r[I('Activity Name')] || '').slice(0, 80) };
     const set = (k, v, d = 0) => { if (v > 0) o[k] = +v.toFixed(d); };
     set('elev', N(r, I('Elevation Gain'))); set('hr', N(r, I('Average Heart Rate'))); set('cad', N(r, I('Average Cadence'))); set('watts', N(r, I('Average Watts'))); set('cal', N(r, I('Calories')));
+    Object.defineProperty(o, 'file', { value: (r[I('Filename')] || '').trim(), enumerable: false });   // tik maršrutui rasti, į įrašą nepatenka
     const ds = (r[I('Activity Description')] || '').trim(); if (ds) o.desc = ds.slice(0, 200); out.push(o);
   });
   return out;
@@ -176,12 +159,13 @@ function importStrava(list) {
   return n;
 }
 /* ---------- atsarginė kopija ---------- */
-const backup = () => JSON.stringify({ app: 'Gym Tracker', date: isoD(Date.now()), cfg: S.cfg, gym: model().gym, cardio: model().cardio, weight: model().weight, meas: model().meas }, null, 1);
+const backup = () => JSON.stringify({ app: 'Gym Tracker', date: isoD(Date.now()), cfg: S.cfg, gym: model().gym, cardio: model().cardio, weight: model().weight, meas: model().meas, food: model().food, supp: Object.values(S.supp).filter(r => !r.x) }, null, 1);
 function csvAll() {
-  const q = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && isNaN(num(s))) s = "'" + s; return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, r = [['Data', 'Tipas', 'Pavadinimas', 'Setas', 'kg', 'Kartai', 'km', 'Laikas', 'Tempas arba greitis', 'Pastaba']], m = model();
+  const q = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && isNaN(num(s))) s = "'" + s; return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, r = [['Data', 'Tipas', 'Pavadinimas', 'Setas', 'kg', 'Kartai', 'km', 'Laikas', 'Tempas arba greitis', 'Pastaba', 'kcal', 'Baltymai, g']], m = model();
   m.gym.forEach(l => { const e = exOf(l.ex); l.sets.forEach((s, i) => r.push([isoD(l.t), 'Salė', e ? e.name : l.ex, i + 1, lt(s[0]), s[1], '', '', '', s[2] || (i ? '' : l.note || '')])); });
   m.cardio.forEach(c => r.push([isoD(c.t), SP[c.sport].name, c.kind || c.name || '', '', '', '', lt(c.dist), hms(c.sec), paceF(c.sport, pace(c)), c.note || c.desc || '']));
   m.weight.forEach(w => r.push([isoD(w.t), 'Svoris', '', '', lt(w.kg), '', '', '', '', w.note || '']));
   m.meas.forEach(x => S.cfg.keys.forEach(k => { if (x.vals[k.id] != null) r.push([isoD(x.t), 'Apimtis, cm', k.name, '', lt(x.vals[k.id]), '', '', '', '', '']); }));
+  m.food.forEach(f => r.push([isoD(f.t), 'Maistas', f.n || '', '', '', '', '', '', '', '', f.kcal || '', f.p ? lt(f.p) : '']));
   return '\uFEFF' + r.map(x => x.map(q).join(';')).join('\r\n');
 }

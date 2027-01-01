@@ -14,7 +14,7 @@
 const OWN = 'own' in document.documentElement.dataset;   // true: programėlė savu adresu, false: atidaryta Claude lange
 const OWN_URL = 'https://s-ignas.github.io/gym-tracker/';
 const LS = 'gt2', LS_OLD = 'training-log-v1';
-const S = { cfg: null, gym: {}, cardio: {}, weight: {}, meas: {}, chat: { u: 0, msgs: [] }, dirty: {} };
+const S = { cfg: null, gym: {}, cardio: {}, weight: {}, meas: {}, food: {}, supp: {}, chat: { u: 0, msgs: [] }, dirty: {} };
 
 const MEAS_KEYS = [
   { id: 'chest', name: 'Krūtinė', hint: 'per plačiausią vietą, ramiai iškvėpus' },
@@ -30,7 +30,9 @@ const KIND = {
   gym: { key: r => r.t + '_' + r.ex, doc: r => 'g-' + new Date(r.t).toISOString().slice(0, 7), f: 'r' },
   cardio: { key: r => r.t + '_' + r.sport, doc: r => 'c-' + new Date(r.t).toISOString().slice(0, 4), f: 'r' },
   weight: { key: r => String(r.t), doc: () => 'body', f: 'w' },
-  meas: { key: r => String(r.t), doc: () => 'body', f: 'm' }
+  meas: { key: r => String(r.t), doc: () => 'body', f: 'm' },
+  food: { key: r => String(r.t), doc: r => 'f-' + new Date(r.t).toISOString().slice(0, 7), f: 'r' },
+  supp: { key: r => isoD(r.t) + '_' + r.s, doc: r => 'f-' + new Date(r.t).toISOString().slice(0, 7), f: 's' }
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -96,7 +98,8 @@ function saveLocal() {
   clearTimeout(lsTimer);
   lsTimer = setTimeout(saveLocalNow, 120);
 }
-function saveLocalNow() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+let noRoom = 0;   // telefonas programėlei duoda apie 5 MB; jei nebetelpa, pasakom, o ne tyliai prarandam
+function saveLocalNow() { try { localStorage.setItem(LS, JSON.stringify(S)); noRoom = 0; } catch (e) { if (S.cfg && !noRoom && typeof toast === 'function') { noRoom = 1; toast('Telefone baigėsi vieta įrašams. Nustatymuose išsisaugok atsarginę kopiją.'); } } }
 
 /* ---------- keitimai ---------- */
 function put(kind, rec) {
@@ -110,7 +113,7 @@ function put(kind, rec) {
 function del(kind, key) {
   const old = S[kind][key]; if (!old || old.x) return () => {};
   const copy = clone(old);
-  S[kind][key] = { t: old.t, ...(old.ex ? { ex: old.ex } : {}), ...(old.sport ? { sport: old.sport } : {}), x: 1, u: Math.max(Date.now(), old.u + 1) };
+  S[kind][key] = { t: old.t, ...(old.ex ? { ex: old.ex } : {}), ...(old.sport ? { sport: old.sport } : {}), ...(old.s ? { s: old.s } : {}), x: 1, u: Math.max(Date.now(), old.u + 1) };
   S.dirty[kind + '|' + key] = S[kind][key].u; changed();
   return () => { delete copy.x; put(kind, { ...copy, x: 0 }); };
 }

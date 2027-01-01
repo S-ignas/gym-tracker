@@ -49,7 +49,7 @@ function model() {
   const live = o => Object.entries(o).filter(([, r]) => !r.x).map(([k, r]) => Object.defineProperty(r, 'k', { value: k, enumerable: false, configurable: true, writable: true })).sort((a, b) => a.t - b.t);
   // raktas k matomas tik atmintyje, į saugyklą nepatenka
   m.gym = live(S.gym).filter(l => l.sets && l.sets.length);
-  m.cardio = live(S.cardio); m.weight = live(S.weight); m.meas = live(S.meas);
+  m.cardio = live(S.cardio); m.weight = live(S.weight); m.meas = live(S.meas); m.food = live(S.food || {}); m.suppSet = new Set(Object.entries(S.supp || {}).filter(([, r]) => !r.x).map(([k]) => k));
   m.run = m.cardio.filter(c => c.sport === 'run'); m.ride = m.cardio.filter(c => c.sport === 'ride'); m.swim = m.cardio.filter(c => c.sport === 'swim');
   m.gym.forEach(l => { const g = m.groupOf && m.groupOf.get(l.ex); if (g) g.logs.push(l); });
   return (M = m);
@@ -207,6 +207,11 @@ const paceF = (sport, v) => sport === 'ride' ? lt(v, 1) : mmss(v);
 const paceU = { run: 'min/km', ride: 'km/h', swim: 'min/100 m' };
 const kmF = (sport, d) => sport === 'swim' ? int(d * 1000) + '\u00a0m' : lt(d, 1) + '\u00a0km';
 const paceTxt = c => paceF(c.sport, pace(c)) + '\u00a0' + (c.sport === 'run' ? '/km' : c.sport === 'swim' ? '/100\u00a0m' : 'km/h');
+/* Sudegintos kalorijos: iš Strava, jei yra, kitaip apytiksliai. Bėgimas ~1 kcal kilogramui kilometre, dviratis ir plaukimas pagal MET (Compendium of Physical Activities). */
+function burn(c) {
+  if (c.cal > 0) return c.cal; const W = model().weight; if (!W.length) return 0; const kg = bwAt(c.t), h = c.sec / 3600, v = c.dist / h;
+  return c.sport === 'run' ? kg * c.dist : c.sport === 'swim' ? 7 * kg * h : (v < 16 ? 4 : v < 19.3 ? 6.8 : v < 22.5 ? 8 : v < 25.7 ? 10 : v < 32 ? 12 : 15.8) * kg * h;
+}
 const KINDS_RUN = ['Lengvas', 'Tempas', 'Intervalai', 'Ilgas', 'Varžybos'];
 const FEEL = ['Labai lengva', 'Lengva', 'Vidutiniškai', 'Sunku', 'Labai sunku'];
 
@@ -217,5 +222,7 @@ function asks() {
   if (!lw || daysAgo(lw.t) >= ev.weight) out.push({ id: 'weight', icon: 'scale', t: 'Pasisverk', s: lw ? 'Paskutinis: ' + lt(lw.kg) + ' kg, ' + ago(lw.t) : 'Dar nėra nė vieno įrašo', a: 'weight', b: 'Įvesti' });
   if (!lr || daysAgo(lr.t) >= 8) out.push({ id: 'run', icon: 'run', t: 'Įrašyk bėgimą', s: lr ? 'Paskutinis ' + ago(lr.t) : 'Dar nėra nė vieno įrašo', a: 'cardio', d: 'run', b: 'Įrašyti' });
   if (!S.cfg.goals.run) out.push({ id: 'goal', icon: 'flag', t: 'Bėgimo tikslas', s: 'Kiek km per savaitę?', a: 'goals', b: 'Nustatyti' });
+  const sh = shoeNow(), sk = sh && shoeKm(sh); if (sh && sk >= sh.max * .92) out.push({ id: 'shoe', icon: 'shoe', t: 'Bėgimo batai jau padėvėti', s: `${esc(sh.name)}: ${int(sk)} iš ${int(sh.max)} km`, a: 'shoeEdit', d: sh.id, b: 'Žiūrėti' });
+  const sl = suppList().filter(s => !suppOn(s.id, Date.now())); if (sl.length) out.push({ id: 'supp', icon: 'pill', t: 'Papildai', s: 'Liko: ' + sl.map(s => esc(s.name)).join(', '), a: 'sec', d: 'food', b: 'Žymėti' });
   const hid = ui.hide || {}; return out.filter(x => !(hid[x.id] && Date.now() - hid[x.id] < 20 * 36e5));
 }

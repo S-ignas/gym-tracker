@@ -5,13 +5,13 @@ const installed = () => navigator.standalone === true || matchMedia('(display-mo
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(navigator.userAgent);
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 const lsRd = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const KINDS = ['gym', 'cardio', 'weight', 'meas'];
+const KINDS = ['gym', 'cardio', 'weight', 'meas', 'food', 'supp'];
 
 /* ---------- supakavimas: visi įrašai viename tekste ---------- */
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const pipe = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
-const snap = () => ({ cfg: S.cfg, gym: S.gym, cardio: S.cardio, weight: S.weight, meas: S.meas, chat: S.chat });
+const snap = () => ({ cfg: S.cfg, gym: S.gym, cardio: S.cardio, weight: S.weight, meas: S.meas, food: S.food, supp: S.supp, chat: S.chat });
 const packAll = async () => 'GYM1.' + b64(await pipe(JSON.stringify(snap()), new CompressionStream('gzip')));
 async function unpack(txt) {
   txt = String(txt || '').trim(); const m = txt.match(/GYM1\.([A-Za-z0-9+/=\s]+)/);
@@ -128,6 +128,7 @@ function brief(q) {
   const T = trends(91).map(({ g, tr }) => `${g.name} ${tr.pct > 0 ? '+' : ''}${lt(tr.pct, 0)}%`).join(', '); if (T) add('Jėgos pokytis per 3 mėn.: ' + T);
   SPK.forEach(k => { const L = m[k]; if (!L.length) return; const mon = new Map(); L.filter(c => c.t > now - 190 * DAY).forEach(c => { const o = mon.get(isoD(c.t).slice(0, 7)) || { n: 0, km: 0 }; o.n++; o.km += c.dist; mon.set(isoD(c.t).slice(0, 7), o); }); add(`${SP[k].name}: ${[...mon].map(([a, o]) => `${a} ${o.n} k. ${lt(o.km, k === 'swim' ? 1 : 0)} km`).join(', ')}. Paskutiniai: ${L.slice(-5).reverse().map(c => `${isoD(c.t)} ${kmF(k, c.dist)} ${hms(c.sec)}`).join('; ')}`); });
   if (m.weight.length) add('Svoris: ' + m.weight.slice(-5).map(w => `${isoD(w.t)} ${lt(w.kg)} kg`).join(', '));
+  const FD = [...new Set(m.food.filter(f => f.t > now - 14 * DAY && !sameDay(f.t, now)).map(f => day0(f.t)))].map(d => foodSum(foodOn(d))); if (FD.length) add(`Mityba per 14 d. (įrašyta dienų: ${FD.length}): vid. ${Math.round(FD.reduce((a, x) => a + x[0], 0) / FD.length)} kcal, ${Math.round(FD.reduce((a, x) => a + x[1], 0) / FD.length)} g baltymų.${foodGoal().kcal ? ` Tikslas ${foodGoal().kcal} kcal.` : ''}${suppList().length ? ' Papildai: ' + suppList().map(s => s.name).join(', ') + '.' : ''}`);
   const D = [...sessionsByDay().values()].filter(d => d.gym.length).sort((a, b) => b.t - a.t).slice(0, 14); if (D.length) out.push('Treniruotės salėje:');
   for (const d of D) if (!add(`${isoD(d.t)} ${gymName(d.gym)}: ` + d.gym.map(l => `${(exOf(l.ex) || {}).name} ${sx(l)}`).join('; '))) break;
   return out.join('\n');

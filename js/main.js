@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- sąsajos būsena (išlieka perkrovus puslapį) ---------- */
-const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, restEx: '', easy: {}, stuck: {}, cm: '', hist: '', hAll: '', sp: 'run', at: 0 };
+const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, restEx: '', easy: {}, stuck: {}, cm: '', hist: '', hAll: '', sp: 'run', fd: null, at: 0 };
 const ui = { ...UI0 };
 const isWide = () => innerWidth >= 1000;
 const uiKeep = () => { const o = { ...ui, at: Date.now() }; delete o.edit; return o; };
@@ -11,7 +11,7 @@ function bootUI(hot) {
   if (!s) try { s = JSON.parse(localStorage.getItem('gt2-ui') || 'null'); } catch (e) {}
   if (!s) return;
   const old = Date.now() - (s.at || 0) > 2 * 36e5;   // po dviejų valandų pradedam nuo apžvalgos
-  Object.assign(ui, UI0, s, old ? { tab: 'prog', sec: 'all', pd: '', draft: {}, date: null, open: undefined, day: null, exd: '', more: '', week: null, cm: '', hist: '', hAll: '', rest: 0, cd: '' } : {});
+  Object.assign(ui, UI0, s, old ? { tab: 'prog', sec: 'all', pd: '', draft: {}, date: null, open: undefined, day: null, exd: '', more: '', week: null, cm: '', hist: '', hAll: '', rest: 0, cd: '', fd: null } : {});
   if (ui.gv === 'prog' && ui.tab === 'gym') { ui.tab = 'prog'; ui.sec = 'ex'; } delete ui.gv; if (ui.tab === 'home') ui.tab = 'prog'; if (ui.tab === 'cardio') ui.tab = ui.sp === 'ride' ? 'ride' : 'run'; if (!VIEWS[ui.tab]) ui.tab = 'prog'; if (OWN && ui.tab === 'rec') ui.tab = ui.sp === 'ride' ? 'ride' : 'run';
 }
 
@@ -42,7 +42,7 @@ function render() {
   applyLook(); document.body.dataset.tab = ui.tab;
   v.innerHTML = (VIEWS[ui.tab] || VIEWS.prog)();
   document.querySelectorAll('#nav [data-d]').forEach(b => b.dataset.d === ui.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  watchCharts(v); restBar(); keepUI();
+  watchCharts(v); mapsOn(v); restBar(); keepUI();
   const a = v.querySelector('.chips [aria-pressed="true"]'); if (a) { const c = a.closest('.chips'); c.scrollLeft = a.offsetLeft - c.clientWidth / 2 + a.offsetWidth / 2; }
 }
 const loading = () => sync.state === 'none' ? empty('Tavo duomenų čia nematau. Atidaryk programėlę prisijungęs prie savo Claude paskyros.', '')
@@ -173,7 +173,7 @@ const A = {
   cardio: el => sheetCardio(el.dataset.d || 'run'), cardioEdit: el => { const c = S.cardio[el.dataset.d]; sheetCardio(c.sport, model().cardio.find(x => x.k === el.dataset.d)); },
   weight: () => sheetWeight(), weightEdit: el => sheetWeight(model().weight.find(x => x.k === el.dataset.d)), meas: () => sheetMeas(), measEdit: el => sheetMeas(model().meas.find(x => x.k === el.dataset.d)),
   dateq: el => { document.getElementById(el.dataset.f).value = el.dataset.d; dateMarks(el.dataset.f); },
-  pickv: el => { const p = document.getElementById(el.dataset.f), on = p.dataset.v !== el.dataset.d; p.dataset.v = on ? el.dataset.d : ''; p.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(on && b === el))); },
+  pickv: el => { const p = document.getElementById(el.dataset.f), on = p.dataset.v !== el.dataset.d; p.dataset.v = on ? el.dataset.d : ''; p.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(on && b === el))); if (p.id === 'f-q') foodPortion(); },
   wstep: el => { const i = document.getElementById('w-kg'), v = num(i.value) || 80; i.value = lt(Math.round((v + +el.dataset.s * .1) * 10) / 10); },
   cardioSave: el => {
     const sport = el.dataset.f, swim = sport === 'swim', old = el.dataset.d && S.cardio[el.dataset.d], km = num(V('c-km')) / (swim ? 1000 : 1), sec = readTime(), d = V('c-d');
@@ -207,7 +207,7 @@ const A = {
   expJson: () => save('gym-tracker-' + isoD(Date.now()) + '.json', backup(), 'application/json'), expCsv: () => save('gym-tracker-' + isoD(Date.now()) + '.csv', csvAll(), 'text/csv'),
   macInstall: async () => { const d = await claude.use('desktop'), st = await d.install.state(); try { const r = st === 'installed' && d.install.open ? await d.install.open() : await d.install.request(); if (r === 'installed') toast('Diegiama. Programėlę rasi tarp kitų Mac programų.'); } catch (e) { toast('Nepavyko. Rinkis „Install as app“ puslapio meniu.'); } }
 };
-Object.assign(A, ownA, recA);
+Object.assign(A, ownA, recA, mapA, foodA);
 
 /* ---------- salėje tarp dienų braukiama pirštu ---------- */
 const SW = { x: 0, y: 0, t: 0, on: 0, el: null, dx: 0, no: false };
@@ -286,7 +286,8 @@ document.addEventListener('change', async ev => {
   if (i.dataset.dayname) { const d = S.cfg.days.find(x => x.id === i.dataset.dayname); if (d && i.value.trim()) { d.name = i.value.trim(); putCfg(); render(); } }
   if (i.id === 'imp' && i.files[0]) {
     const st = document.getElementById('imp-s'); st.textContent = 'Skaitau failą…';
-    try { const L = stravaRecords(await readActivities(i.files[0])); if (!L.length) { st.textContent = 'Faile neradau nė vieno bėgimo, važiavimo ar plaukimo. Atsiųsk šį failą Claude, sutvarkys.'; i.value = ''; return; } const n = importStrava(L), z = Math.max(...L.map(o => o.t)); st.textContent = `Faile ${SPK.map(k => [k, L.filter(o => o.sport === k).length]).filter(x => x[1]).map(([k, q]) => cnt(q, SP[k].one, SP[k].few, SP[k].many)).join(', ')}, paskutinis ${fd(z).replace(/\.$/, '')}. ${n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Naujų nėra, viskas jau įkelta.'}`; render(); }
+    try { const f0 = i.files[0], zp = isZip(f0) ? await zipOpen(f0) : null, cs = zp && zp.find(/(^|\/)activities\.csv$/i); if (zp && !cs) throw new Error('nocsv'); const L = stravaRecords(zp ? await zp.text(cs) : await f0.text()); if (!L.length) { st.textContent = 'Faile neradau nė vieno bėgimo, važiavimo ar plaukimo. Atsiųsk šį failą Claude, sutvarkys.'; i.value = ''; return; } const n = importStrava(L), z = Math.max(...L.map(o => o.t)); st.textContent = `Faile ${SPK.map(k => [k, L.filter(o => o.sport === k).length]).filter(x => x[1]).map(([k, q]) => cnt(q, SP[k].one, SP[k].few, SP[k].many)).join(', ')}, paskutinis ${fd(z).replace(/\.$/, '')}. ${n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Naujų treniruočių nėra, visos jau įkeltos.'}`;
+      if (zp) { const base = st.textContent, q = await importRoutes(zp, L, t => { st.textContent = t; }); st.textContent = base + (q.n ? ` Žemėlapyje ${cnt(q.n, 'naujas maršrutas', 'nauji maršrutai', 'naujų maršrutų')}.` : '') + (q.full ? ' Telefone baigėsi vieta, todėl paimti tik naujausi maršrutai.' : ''); } render(); }
     catch (e) { st.textContent = e.message === 'nocsv' ? 'Šiame .zip nėra activities.csv. Ar tai Strava archyvas?' : 'Failo perskaityti nepavyko. Reikia Strava archyvo .zip arba activities.csv.'; }
     i.value = '';
   }

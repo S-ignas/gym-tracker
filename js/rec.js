@@ -79,9 +79,8 @@ function routePath(P, W, H, br) {
   P.forEach((p, i) => { if (B.has(i)) cut = true; if (i % n && i !== P.length - 1 && !cut) return; s += (cut ? 'M' : 'L') + X(p) + ' ' + Y(p); cut = false; });
   return { d: s, a: [X(P[0]), Y(P[0])], b: [X(P[P.length - 1]), Y(P[P.length - 1])] };
 }
-function routeSvg(P, sport, br) { const r = routePath(P, 340, 190, br); return r ? `<svg class="trk" viewBox="0 0 340 190" role="img" aria-label="Maršrutas"><path d="${r.d}" style="stroke:${SP[sport].col}"/><circle cx="${r.a[0]}" cy="${r.a[1]}" r="5" class="s"/><circle cx="${r.b[0]}" cy="${r.b[1]}" r="5" style="fill:${SP[sport].col}"/></svg>` : ''; }
 function gpsPart(r) {
-  let h = r.route ? routeSvg(decLine(r.route), r.sport) : ''; const Q = r.splits || []; if (!Q.length) return h; const lo = Math.min(...Q), run = r.sport === 'run';
+  let h = r.route ? mapBox(r.k ? 'c:' + r.k : 'fin') : ''; const Q = r.splits || []; if (!Q.length) return h; const lo = Math.min(...Q), run = r.sport === 'run';
   return h + `<details class="dm spl"${Q.length <= 12 ? ' open' : ''}><summary>Kilometrai${ic('down1')}</summary><ol>${Q.map((x, i) => `<li${x === lo ? ' class="best"' : ''}><span>${i + 1}</span><i><u style="width:${Math.round(lo / x * 100)}%;background:${SP[r.sport].col}"></u></i><b>${run ? mmss(x) : lt(3600 / x, 1)}</b></li>`).join('')}</ol></details>`;
 }
 
