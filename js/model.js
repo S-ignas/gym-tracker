@@ -21,8 +21,9 @@ const month0 = t => { const d = new Date(t); return new Date(d.getFullYear(), d.
 const isoD = t => { const d = new Date(t); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
 const fromISO = (v, h = 12) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d, h).getTime(); };
 const daysAgo = t => Math.round((day0(Date.now()) - day0(t)) / DAY);
-function fd(t, year) { const d = new Date(t), y = d.getFullYear(); return (year || y !== new Date().getFullYear() ? y + ' m. ' : '') + MON[d.getMonth()] + ' ' + d.getDate() + ' d.'; }
-const thisYear = t => new Date(t).getFullYear() === new Date().getFullYear();
+function fd(t, year) { const d = new Date(t), y = d.getFullYear(); return (year || !thisYear(t) ? y + ' m. ' : '') + MON[d.getMonth()] + ' ' + d.getDate() + ' d.'; }
+// metai rodomi tik tada, kai be jų būtų neaišku: šių metų ir pastarųjų 10 mėnesių datos rašomos be jų
+const thisYear = t => new Date(t).getFullYear() === new Date().getFullYear() || (t < Date.now() && Date.now() - t < 300 * DAY);
 const fdS = t => { const d = new Date(t); return thisYear(t) ? MONS[d.getMonth()] + ' ' + d.getDate() : isoD(t).replace(/-/g, '\u2011'); };
 const agoS = t => { const n = daysAgo(t); return n > 45 ? fdS(t) : n <= 0 ? 'šiandien' : n === 1 ? 'vakar' : 'prieš\u00a0' + n + '\u00a0d.'; };
 function ago(t) { const n = daysAgo(t); return n > 45 ? fd(t) : n <= 0 ? 'šiandien' : n === 1 ? 'vakar' : 'prieš ' + cnt(n, 'dieną', 'dienas', 'dienų'); }

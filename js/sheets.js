@@ -28,7 +28,7 @@ function sheetAdd() {
 function sheetCardio(sport, r, fin) {
   const s = SP[sport], run = sport === 'run', swim = sport === 'swim', last = model()[sport].slice(-1)[0], sec = r ? r.sec : 0;
   openSheet(fin ? 'Baigta' : r ? { run: 'Bėgimas', ride: 'Važiavimas', swim: 'Plaukimas' }[sport] : { run: 'Naujas bėgimas', ride: 'Naujas važiavimas', swim: 'Naujas plaukimas' }[sport], `
-    ${r && (r.route || r.splits) ? gpsPart({ ...r, sport, k: fin ? '' : r.k }) : ''}${dateRow('c-d', r ? r.t : Date.now())}
+    ${r && (fin || !r.k) && (r.route || r.splits) ? gpsPart({ ...r, sport, k: fin ? '' : r.k }) : ''}${dateRow('c-d', r ? r.t : Date.now())}
     <div class="trio">${field('c-km', swim ? 'Atstumas, m' : 'Atstumas, km', { mode: swim ? 'numeric' : 'decimal', big: 1, v: r ? swim ? Math.round(r.dist * 1000) : lt(r.dist) : '', ph: last ? swim ? Math.round(last.dist * 1000) : lt(last.dist, 1) : { run: '8', ride: '40', swim: '1500' }[sport] })}
       <div class="fl">Laikas<div class="hms"><label><input class="in bigin" id="c-h" inputmode="numeric" value="${sec >= 3600 ? Math.floor(sec / 3600) : ''}" placeholder="0" autocomplete="off"><span>h</span></label><label><input class="in bigin" id="c-m" inputmode="numeric" value="${r ? Math.floor(sec % 3600 / 60) : ''}" placeholder="00" autocomplete="off"><span>min</span></label><label><input class="in bigin" id="c-s" inputmode="numeric" value="${r ? Math.round(sec % 60) : ''}" placeholder="00" autocomplete="off"><span>s</span></label></div></div></div>
     ${swim && !r ? `<div class="chips qm" role="group" aria-label="Atstumas metrais">${[500, 1000, 1500, 2000].map(m => `<button type="button" data-a="qm" data-d="${m}">${int(m)} m</button>`).join('')}</div>` : ''}
@@ -102,7 +102,7 @@ function sheetGoals() {
     <div class="cta">${btn('goalsSave', 'Išsaugoti', { c: 'pri', x: 'type="button"' })}</div>`, { n: 'goals' });
 }
 function sheetImport() {
-  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Jame yra ir maršrutai, todėl jie atsiras žemėlapyje.</li></ol>
+  openSheet('Įkelti iš Strava', `<ol class="steps"><li>Naršyklėje atidaryk <a href="https://www.strava.com/account" target="_blank" rel="noopener">Strava paskyrą</a> ir prie „Download your account“ spausk <b>Get Started</b>.</li><li>Spausk <b>Request download</b>. „Delete“ nelieski. Nuoroda ateis el. paštu, kartais tik po kelių valandų.</li><li>Parsisiųsk <b>.zip</b> ir pasirink jį čia. Iš jo paimsiu maršrutus, pulsą, aukštį ir tempą.</li></ol>
     <label class="filebtn"><input type="file" id="imp" accept=".zip,.csv,text/csv,application/zip"><span>${ic('file')}Pasirinkti failą</span></label><p class="live" id="imp-s">Pridėsiu tik tuos bėgimus, važiavimus ir plaukimus, kurių dar nėra.</p>`, { n: 'imp' });
 }
 function sheetSettings() {
@@ -116,7 +116,7 @@ function sheetSettings() {
     <li>${ic('file')}<div><b>Duomenys</b><span>Atsarginė kopija ir perkėlimas</span></div>${btn('dataOpen', 'Atidaryti', { c: 'sm', x: 'type="button"' })}</li></ul>` : `<li id="set-mac">${ic('mac')}<div><b>Kompiuteryje</b><span id="mac-s">Claude programoje Mac kompiuteryje atsidaryk šį puslapį, spausk jo pavadinimą viršuje ir rinkis „Install as app“.</span></div><span id="mac-b"></span></li>
     <li>${ic('phone')}<div><b>Nauja programėlė</b><span>Su savo ikona, telefone ir kompiuteryje</span></div>${btn('moveOpen', 'Pereiti', { c: 'sm', x: 'type="button"' })}</li>
     <li id="set-dl">${ic('file')}<div><b>Atsarginė kopija</b><span>Visi tavo įrašai viename faile</span></div><span class="two">${btn('expJson', 'JSON', { c: 'sm', x: 'type="button"' })}${btn('expCsv', 'CSV', { c: 'sm', x: 'type="button"' })}</span></li></ul>`}
-    <p class="mut">${cnt(model().gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(model().run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(model().ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}, ${cnt(model().swim.length, 'plaukimas', 'plaukimai', 'plaukimų')}. ${syncLong()}</p>`, { n: 'set' });
+    <p class="mut">${cnt(model().gym.length, 'salės įrašas', 'salės įrašai', 'salės įrašų')}, ${cnt(model().run.length, 'bėgimas', 'bėgimai', 'bėgimų')}, ${cnt(model().ride.length, 'važiavimas', 'važiavimai', 'važiavimų')}, ${cnt(model().swim.length, 'plaukimas', 'plaukimai', 'plaukimų')}. ${syncLong()}</p>${OWN ? `<p class="how">Žemėlapiui, maršrutams ir orui siunčiama tik vieta ir diena, be vardo ir be treniruočių.</p>` : ''}`, { n: 'set' });
   if (!OWN) deskSettings();
 }
 const syncLong = () => ({ ok: 'Viskas išsaugota ir matoma visuose tavo įrenginiuose.', saving: 'Saugau…', connecting: 'Jungiuosi…', slow: 'Laukiu ryšio.', offline: 'Nėra ryšio. Įrašai saugomi čia ir išsisiųs, kai ryšys atsiras.', local: 'Viskas išsaugota šiame įrenginyje.', badkey: 'Įrašai išsaugoti čia, bet kopija nebeveikia.', none: 'Atidaryta ne per Claude paskyrą, todėl įrašai lieka tik šiame įrenginyje.' })[sync.state];

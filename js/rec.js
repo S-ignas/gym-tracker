@@ -35,7 +35,7 @@ function recPoint(s, P, g) {   // g: { lat, lng, acc, alt, aac, spd, t }
   if (d / Math.max(1, dt) > L.max) { s.bad = (s.bad || 0) + 1; if (s.bad > 5) { s.bad = 0; s.a = null; } return ''; }   // GPS šuolis
   s.bad = 0;
   if (quiet > 20000) { s.gap += quiet; ev = 'gap'; (s.gs = s.gs || []).push(P.length); } else if (s.st) s.still += Math.max(0, g.t - s.mt - 4000);
-  s.st = 0; const t1 = recMs({ ...s, mt: 0 }, g.t), d0 = s.d, t0 = s.lt || 0; s.d += d; s.lt = t1; s.mt = g.t; add();
+  s.st = 0; const t1 = recMs({ ...s, mt: 0 }, g.t), d0 = s.d, t0 = s.lt || 0; s.d += d; s.lt = t1; s.mt = g.t; add(); const qs = s.q = s.q || [[0, 0, s.ea == null ? null : Math.round(s.ea * 2) / 2]]; if (s.d - qs[qs.length - 1][0] >= (s.sport === 'run' ? 25 : 70)) qs.push([Math.round(s.d), Math.round(t1 / 100) / 10, s.ea == null ? null : Math.round(s.ea * 2) / 2]);
   while (s.d >= (s.sp.length + 1) * 1000) { const m = (s.sp.length + 1) * 1000; s.sp.push(Math.round(t0 + (t1 - t0) * (m - d0) / d)); ev = ev || 'km'; }
   const W = s.win = s.win || []; W.push([t1, s.d]); while (W.length > 2 && t1 - W[1][0] > 30000) W.shift(); return ev;
 }
@@ -73,45 +73,43 @@ function recOff() { clearInterval(recT); if (REC.w != null) navigator.geolocatio
 const recClear = () => { REC.s = null; REC.P = []; REC.back = false; REC.msg = null; REC.dark = false; lsSet('gt2-rec', null); };
 
 /* ---------- maršruto piešinys ---------- */
-function routePath(P, W, H, br) {
-  if (P.length < 2) return ''; const cs = Math.cos(P[0][0] * rad); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { const x = p[1] * cs; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, p[0]); d = Math.max(d, p[0]); });
-  const k = Math.min((W - 24) / Math.max(b - a, 1e-5), (H - 24) / Math.max(d - c, 1e-5), 9e4), X = p => ((W - (b - a) * k) / 2 + (p[1] * cs - a) * k).toFixed(1), Y = p => ((H - (d - c) * k) / 2 + (d - p[0]) * k).toFixed(1), n = Math.max(1, Math.ceil(P.length / 700)), B = new Set(br || []); let s = '', cut = true;
+function routePath(P, W, H, br, also) {   // also: suplanuotas maršrutas tame pačiame mastelyje
+  const own = P; if (also) P = P.concat(also); if (P.length < 2) return ''; const cs = Math.cos(P[0][0] * rad); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { const x = p[1] * cs; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, p[0]); d = Math.max(d, p[0]); });
+  const k = Math.min((W - 24) / Math.max(b - a, 1e-5), (H - 24) / Math.max(d - c, 1e-5), 9e4), X = p => ((W - (b - a) * k) / 2 + (p[1] * cs - a) * k).toFixed(1), Y = p => ((H - (d - c) * k) / 2 + (d - p[0]) * k).toFixed(1), n = Math.max(1, Math.ceil(P.length / 700)), B = new Set(br || []); let s = '', cut = true; P = own; const g = also ? also.map((p, i) => (i ? 'L' : 'M') + X(p) + ' ' + Y(p)).join('') : ''; if (!P.length) return { d: '', g };
   P.forEach((p, i) => { if (B.has(i)) cut = true; if (i % n && i !== P.length - 1 && !cut) return; s += (cut ? 'M' : 'L') + X(p) + ' ' + Y(p); cut = false; });
-  return { d: s, a: [X(P[0]), Y(P[0])], b: [X(P[P.length - 1]), Y(P[P.length - 1])] };
+  return { d: s, g, a: [X(P[0]), Y(P[0])], b: [X(P[P.length - 1]), Y(P[P.length - 1])] };
 }
-function gpsPart(r) {
-  let h = r.route ? mapBox(r.k ? 'c:' + r.k : 'fin') : ''; const Q = r.splits || []; if (!Q.length) return h; const lo = Math.min(...Q), run = r.sport === 'run';
-  return h + `<details class="dm spl"${Q.length <= 12 ? ' open' : ''}><summary>Kilometrai${ic('down1')}</summary><ol>${Q.map((x, i) => `<li${x === lo ? ' class="best"' : ''}><span>${i + 1}</span><i><u style="width:${Math.round(lo / x * 100)}%;background:${SP[r.sport].col}"></u></i><b>${run ? mmss(x) : lt(3600 / x, 1)}</b></li>`).join('')}</ol></details>`;
-}
+const gpsPart = r => (r.route ? mapBox(r.k ? 'c:' + r.k : 'fin') : '') + splitList(r);
 
 /* ---------- ekranas ---------- */
 const gpsTxt = () => REC.err === 1 ? ['bad', 'GPS neleidžiamas'] : REC.err === 9 ? ['bad', 'Šis įrenginys GPS neturi'] : !REC.fix || Date.now() - REC.fix.at > 15000 ? ['wait', REC.s && REC.fix ? 'GPS signalo nėra' : 'Ieškau GPS'] : REC.fix.acc <= 12 ? ['ok', 'GPS geras'] : REC.fix.acc <= 35 ? ['mid', 'GPS vidutinis'] : ['wait', 'GPS silpnas'];
 function viewRec() {
   const s = REC.s, sp = s ? s.sport : ui.sp === 'ride' ? 'ride' : 'run', run = sp === 'run', top = `<div class="rtop"><span class="gps" id="r-g"></span>${s ? '' : `<button class="ib gl" data-a="recShut" aria-label="Uždaryti">${ic('x')}</button>`}</div>`;
   if (!s) return `<div class="rec">${top}<h1 class="rh">${ic(sp)}${SP[sp].name}</h1>
-    <div class="rgo"><button class="start" data-a="recStart" style="--c:${SP[sp].col}">Start</button><p id="r-h"></p></div>
+    ${followed(sp) ? `<p class="fol">Seksi maršrutą „${esc(followed(sp).name)}“</p>` : ''}<div class="rgo"><button class="start" data-a="recStart" style="--c:${SP[sp].col}">Start</button><p id="r-h"></p></div>
     <ul class="rtip"><li>Ekranas liks įjungtas pats. Nespausk šoninio mygtuko ir neišeik į kitą programėlę: tada iPhone sustabdo GPS.</li><li>Po 45 sekundžių ekranas patamsėja ir nebereaguoja į prisilietimus, todėl telefoną gali laikyti rankoje ar dėkle.</li></ul></div>`;
   return `<div class="rec go${s.on ? '' : ' pz'}">${top}<div class="rbig"><b id="r-d"></b><span>km</span></div>
     <div class="rq"><div><b id="r-t"></b><span>Laikas</span></div><div><b id="r-n"></b><span>${run ? 'Tempas dabar' : 'Greitis dabar'}</span></div><div><b id="r-a"></b><span>${run ? 'Vid. tempas' : 'Vid. greitis'}</span></div><div><b id="r-l"></b><span>Paskutinis km</span></div></div>
-    <svg class="trk live" id="r-r" viewBox="0 0 340 190" aria-hidden="true"><path style="stroke:${SP[sp].col}"/><circle r="5" class="s"/><circle r="6" style="fill:${SP[sp].col}"/></svg><p class="rmsg" id="r-m" role="status"></p>
+    <svg class="trk live" id="r-r" viewBox="0 0 340 190" aria-hidden="true"><path class="fol"/><path style="stroke:${SP[sp].col}"/><circle r="5" class="s"/><circle r="6" style="fill:${SP[sp].col}"/></svg><p class="rmsg" id="r-m" role="status"></p>
     <div class="rbar">${s.on ? `<button class="rbtn" data-a="recDark" aria-label="Kišenės ekranas">${ic('lock')}</button><button class="rbtn big" data-a="recPause" aria-label="Pauzė">${ic('pause')}</button><span class="rbtn x"></span>` : `<button class="btn pri" data-a="recPlay">${ic('play')}<span>Tęsti</span></button><button class="btn sec" data-a="recEnd">${ic('flag')}<span>Baigti</span></button>`}</div></div>
     <div class="dark" id="r-k" ${REC.dark ? '' : 'hidden'}><div class="rbig"><b id="k-d"></b><span>km</span></div><div class="rq"><div><b id="k-t"></b><span>Laikas</span></div><div><b id="k-n"></b><span>${run ? 'Tempas' : 'Greitis'}</span></div></div><p id="k-m"></p><button class="hold" id="r-u"><i></i><span>Laikyk, kad atrakintum</span></button></div>`;
 }
 let drawn = 0;
+const followed = sport => routes().find(r => r.id === ui.follow && r.sport === sport);
 function recPaint() {
   if (ui.tab !== 'rec') return; const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; }, s = REC.s, g = document.getElementById('r-g'), [c, t] = gpsTxt(); if (g) { g.className = 'gps ' + c; g.textContent = t; }
   if (!s) { set('r-h', REC.err === 1 ? 'iPhone: Settings, Privacy & Security, Location Services, Safari Websites. Pasirink „While Using“ ir įjunk „Precise Location“, tada grįžk čia.' : c === 'ok' || c === 'mid' ? 'Paruošta' : 'Išeik į lauką ir palauk, kol GPS taps geras. Pradėti gali ir dabar.'); return; }
   const now = Date.now(), ms = recMs(s, now), km = s.d / 1000, run = s.sport === 'run', n = recNow(s), L = recSplits(s), f = v => v ? paceF(s.sport, v) : '–', av = km > .05 ? pace({ sport: s.sport, dist: km, sec: ms / 1000 }) : 0, l = L[L.length - 1], D = lt(Math.floor(km * 100) / 100, 2).replace(/^(\d+)$/, '$1,00').replace(/^(\d+,\d)$/, '$10');
   set('r-d', D); set('k-d', D); set('r-t', hms(Math.floor(ms / 1000))); set('k-t', hms(Math.floor(ms / 1000))); set('r-n', f(n)); set('k-n', f(n || av)); set('r-a', f(av)); set('r-l', l ? run ? mmss(l) : lt(3600 / l, 1) : '–');
   const m = REC.err === 1 ? 'GPS išjungtas. Įjunk vietos leidimą iPhone nustatymuose.' : REC.msg && now - REC.msg[0] < 9000 ? REC.msg[1] : REC.back && !s.on ? 'Radau nebaigtą treniruotę. Tęsk arba baik.' : !s.on ? 'Pauzė' : s.st ? 'Stovi, laikas sustabdytas' : c !== 'ok' && c !== 'mid' ? t : REC.noWl ? 'Ekranas gali užgesti pats. Kartais paliesk.' : ''; set('r-m', m); set('k-m', m);
-  if (REC.P.length !== drawn || !document.querySelector('#r-r path').getAttribute('d')) { drawn = REC.P.length; const r = routePath(REC.P, 340, 190, s.br), v = document.getElementById('r-r'); if (r && v) { v.children[0].setAttribute('d', r.d); [[1, r.a], [2, r.b]].forEach(([i, q]) => { v.children[i].setAttribute('cx', q[0]); v.children[i].setAttribute('cy', q[1]); }); } }
+  if (REC.P.length !== drawn || !document.querySelector('#r-r path+path').getAttribute('d')) { drawn = REC.P.length; const fo = followed(s.sport), r = routePath(REC.P, 340, 190, s.br, fo && decLine(fo.line)), v = document.getElementById('r-r'); if (r && v) { v.children[0].setAttribute('d', r.g || ''); v.children[1].setAttribute('d', r.d); if (r.a) [[2, r.a], [3, r.b]].forEach(([i, q]) => { v.children[i].setAttribute('cx', q[0]); v.children[i].setAttribute('cy', q[1]); }); } }
 }
 function recDark(on) { REC.dark = on; REC.tap = Date.now(); const k = document.getElementById('r-k'); if (k) k.hidden = !on; recPaint(); }
 function recOpen(sp) { if (sp) ui.sp = sp; REC.tap = Date.now(); go('rec'); recWatch(); recWake(); recTick(); recPaint(); }
 function recEnd() {
   const s = REC.s; if (!s) return; recPause(s, Date.now()); recKeep(); render(); recPaint(); const sec = Math.round(recMs(s, Date.now()) / 1000), km = Math.floor(s.d / 10) / 100;
   if (km < .1) { openSheet('Treniruotė per trumpa', `<p class="mut">Nubėgta mažiau nei 100 m, todėl išsaugoti nėra ko.</p><div class="cta">${btn('recDrop', 'Ištrinti', { c: 'pri', x: 'type="button"' })}${btn('close', 'Grįžti', { c: 'gh', x: 'type="button"' })}</div>`, { n: 'rec' }); return; }
-  REC.fin = { t: s.t0, sport: s.sport, dist: km, sec, ...(s.up >= 1 ? { elev: Math.round(s.up) } : {}), gps: 1, route: encLine(thin(REC.P, 5)), splits: recSplits(s) }; sheetCardio(s.sport, REC.fin, true);
+  REC.fin = { t: s.t0, sport: s.sport, dist: km, sec, ...(s.up >= 1 ? { elev: Math.round(s.up) } : {}), gps: 1, route: encLine(thin(REC.P, 5)), splits: recSplits(s), ...((s.q || []).length > 8 ? { st: streamOf(s.q), be: bestOf(s.q, s.sport) } : {}) }; sheetCardio(s.sport, REC.fin, true);
 }
 const recA = {
   recOpen: el => recOpen(el.dataset.d), recShut: () => { const k = ui.sp; recOff(); go(k === 'ride' ? 'ride' : 'run'); },

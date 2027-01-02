@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- sąsajos būsena (išlieka perkrovus puslapį) ---------- */
-const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, restEx: '', easy: {}, stuck: {}, cm: '', hist: '', hAll: '', sp: 'run', fd: null, at: 0 };
+const UI0 = { tab: 'prog', sec: 'all', pd: '', range: {}, draft: {}, day: null, open: undefined, date: null, edit: false, exd: '', more: '', hide: {}, web: false, cd: '', rest: 0, restEx: '', easy: {}, stuck: {}, cm: '', hist: '', hAll: '', sp: 'run', sv: 'spd', follow: '', fd: null, at: 0 };
 const ui = { ...UI0 };
 const isWide = () => innerWidth >= 1000;
 const uiKeep = () => { const o = { ...ui, at: Date.now() }; delete o.edit; return o; };
@@ -170,7 +170,7 @@ const A = {
   },
   more: el => { ui.more = el.dataset.d; render(); }, mkey: el => { ui.mkey = el.dataset.d; render(); },
   /* bėgimas, dviratis, kūnas */
-  cardio: el => sheetCardio(el.dataset.d || 'run'), cardioEdit: el => { const c = S.cardio[el.dataset.d]; sheetCardio(c.sport, model().cardio.find(x => x.k === el.dataset.d)); },
+  cardio: el => sheetCardio(el.dataset.d || 'run'),
   weight: () => sheetWeight(), weightEdit: el => sheetWeight(model().weight.find(x => x.k === el.dataset.d)), meas: () => sheetMeas(), measEdit: el => sheetMeas(model().meas.find(x => x.k === el.dataset.d)),
   dateq: el => { document.getElementById(el.dataset.f).value = el.dataset.d; dateMarks(el.dataset.f); },
   pickv: el => { const p = document.getElementById(el.dataset.f), on = p.dataset.v !== el.dataset.d; p.dataset.v = on ? el.dataset.d : ''; p.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(on && b === el))); if (p.id === 'f-q') foodPortion(); },
@@ -179,7 +179,7 @@ const A = {
     const sport = el.dataset.f, swim = sport === 'swim', old = el.dataset.d && S.cardio[el.dataset.d], km = num(V('c-km')) / (swim ? 1000 : 1), sec = readTime(), d = V('c-d');
     if (!(km > 0) || km > 700) return bad('c-km', 'Įvesk atstumą.'); if (!(sec > 0)) return bad('c-m', 'Įvesk laiką.');
     if (!d) return bad('c-d', 'Pasirink datą.'); const v = pace({ sport, dist: km, sec }); if (sport === 'run' ? v < 130 || v > 1200 : swim ? v < 40 || v > 600 : v > 75 || v < 4) return bad('c-km', 'Atstumas ir laikas nedera. Patikrink skaičius.');
-    const gps = el.dataset.g ? REC.fin : null, r = old ? clone(old) : gps ? clone(gps) : { sport }; if (!(old || gps) || isoD((old || gps).t) !== d) r.t = stamp(d); r.dist = Math.round(km * (swim ? 1000 : 100)) / (swim ? 1000 : 100); r.sec = Math.round(sec);
+    const gps = el.dataset.g ? REC.fin : null, r = old ? clone(old) : gps ? clone(gps) : { sport }; if (!(old || gps) || isoD((old || gps).t) !== d) r.t = stamp(d); r.dist = Math.round(km * (swim ? 1000 : 100)) / (swim ? 1000 : 100); r.sec = Math.round(sec); if (old && (Math.abs(r.dist - old.dist) > old.dist * .01 || Math.abs(r.sec - old.sec) > old.sec * .01)) ['st', 'be', 'splits'].forEach(x => { if (r[x]) r[x] = null; });   // pataisius atstumą ar laiką senos atkarpos nebetinka
     const kd = document.getElementById('c-kind'), set = (k, x) => { r[k] = x || null; }; set('kind', kd && kd.dataset.v); set('feel', document.getElementById('c-feel').dataset.v); set('note', V('c-note')); set('hr', Math.round(num(V('c-hr'))) || null); if (!swim) set('elev', Math.round(num(V('c-el'))) || null);
     let un; if (old && r.t === old.t) { const o = clone(old); put('cardio', r); un = () => put('cardio', o); } else { const u1 = old ? del('cardio', el.dataset.d) : null, k = put('cardio', free('cardio', r)); un = () => { del('cardio', k); if (u1) u1(); }; }
     if (gps) { recClear(); recOff(); ui.tab = sport; scrollTo(0, 0); }
@@ -207,7 +207,7 @@ const A = {
   expJson: () => save('gym-tracker-' + isoD(Date.now()) + '.json', backup(), 'application/json'), expCsv: () => save('gym-tracker-' + isoD(Date.now()) + '.csv', csvAll(), 'text/csv'),
   macInstall: async () => { const d = await claude.use('desktop'), st = await d.install.state(); try { const r = st === 'installed' && d.install.open ? await d.install.open() : await d.install.request(); if (r === 'installed') toast('Diegiama. Programėlę rasi tarp kitų Mac programų.'); } catch (e) { toast('Nepavyko. Rinkis „Install as app“ puslapio meniu.'); } }
 };
-Object.assign(A, ownA, recA, mapA, foodA);
+Object.assign(A, ownA, recA, mapA, foodA, actA, planA);
 
 /* ---------- salėje tarp dienų braukiama pirštu ---------- */
 const SW = { x: 0, y: 0, t: 0, on: 0, el: null, dx: 0, no: false };
@@ -287,7 +287,7 @@ document.addEventListener('change', async ev => {
   if (i.id === 'imp' && i.files[0]) {
     const st = document.getElementById('imp-s'); st.textContent = 'Skaitau failą…';
     try { const f0 = i.files[0], zp = isZip(f0) ? await zipOpen(f0) : null, cs = zp && zp.find(/(^|\/)activities\.csv$/i); if (zp && !cs) throw new Error('nocsv'); const L = stravaRecords(zp ? await zp.text(cs) : await f0.text()); if (!L.length) { st.textContent = 'Faile neradau nė vieno bėgimo, važiavimo ar plaukimo. Atsiųsk šį failą Claude, sutvarkys.'; i.value = ''; return; } const n = importStrava(L), z = Math.max(...L.map(o => o.t)); st.textContent = `Faile ${SPK.map(k => [k, L.filter(o => o.sport === k).length]).filter(x => x[1]).map(([k, q]) => cnt(q, SP[k].one, SP[k].few, SP[k].many)).join(', ')}, paskutinis ${fd(z).replace(/\.$/, '')}. ${n ? `Pridėta: ${cnt(n, 'nauja treniruotė', 'naujos treniruotės', 'naujų treniruočių')}.` : 'Naujų treniruočių nėra, visos jau įkeltos.'}`;
-      if (zp) { const base = st.textContent, q = await importRoutes(zp, L, t => { st.textContent = t; }); st.textContent = base + (q.n ? ` Žemėlapyje ${cnt(q.n, 'naujas maršrutas', 'nauji maršrutai', 'naujų maršrutų')}.` : '') + (q.full ? ' Telefone baigėsi vieta, todėl paimti tik naujausi maršrutai.' : ''); } render(); }
+      if (zp) { const base = st.textContent, q = await importRoutes(zp, L, t => { st.textContent = t; }); st.textContent = base + (q.n ? ` Žemėlapyje ${cnt(q.n, 'naujas maršrutas', 'nauji maršrutai', 'naujų maršrutų')}.` : '') + (q.up ? ` ${cnt(q.up, 'treniruotė papildyta', 'treniruotės papildytos', 'treniruočių papildyta')} pulsu, aukščiu ir tempu.` : '') + (q.full ? ' Telefone baigėsi vieta, todėl paimti tik naujausi maršrutai.' : ''); } render(); }
     catch (e) { st.textContent = e.message === 'nocsv' ? 'Šiame .zip nėra activities.csv. Ar tai Strava archyvas?' : 'Failo perskaityti nepavyko. Reikia Strava archyvo .zip arba activities.csv.'; }
     i.value = '';
   }
