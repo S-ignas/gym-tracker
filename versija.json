@@ -1,5 +1,5 @@
 {
-"v": "4c40fe85706b",
+"v": "4ee784bf16a2",
 "f": {
 "app.css": "b424de2f55f8d203",
 "bg/dawn-p.webp": "779534af03d882aa",
@@ -25,7 +25,7 @@
 "js/model.js": "5363d4dccd45a737",
 "js/own.js": "28eac7213376c416",
 "js/perf.js": "76687f2b35e5e2c4",
-"js/plan.js": "d87b409ecfe4d208",
+"js/plan.js": "393f0ce399a1fe7a",
 "js/rec.js": "bcf2acfb4fd7b001",
 "js/sheets.js": "e0436601ee24bffb",
 "js/store.js": "6047fd5344624f3f",
